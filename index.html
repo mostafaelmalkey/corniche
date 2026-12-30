@@ -878,7 +878,7 @@ const TOPVIEW = location.search.indexOf('top=1') >= 0;
 const S = {
   run: false, paused: false, ended: false,
   z: 0, speed: 0, lat: 0, money: 0, pax: 0, km: 0, crash: 0, bestFare: 0, brief: 0,
-  t: 0, wt: 0, shift: 240, muted: false, stops: 0, missed: 0,
+  t: 0, wt: 0, shift: 300, muted: false, stops: 0, missed: 0,
   best: +(localStorage.getItem('corniche3d_best') || 0)
 };
 const MAXV = 19;          // m/s ~ 68 km/h
@@ -1279,7 +1279,7 @@ function endShift() {
   $('endMiss').textContent = ar(S.missed || 0);
   if (S.money > S.best) { S.best = S.money; localStorage.setItem('corniche3d_best', String(Math.round(S.best))); }
   $('endWhy').textContent = S.pax === 0
-    ? 'ماحدش ركب. الوقفة عايزاك تنزل تحت ١٠ كم/س، وتكون في النص اليمين، وتقرّب من العلامة.'
+    ? 'نزّل تحت ١٠ كم/س واسيب يمين'
     : '';
   $('end').classList.remove('hide');
   if (engGain) engGain.gain.value = 0;
@@ -1311,15 +1311,15 @@ function tick(now) {
   dt = Math.min(dt, .25);
   // the shift clock counts real seconds; the world takes a clamped step, so a slow
   // device slows the van instead of stretching the shift past its four minutes
-  const rdt = dt, wdt = Math.min(dt, .05);
+  const rdt = dt;
   const running = S.run && !S.paused && !S.ended;
   if (running && S.brief > 0) {
     S.brief -= rdt;
   }
-  const sdt = (running && S.brief <= 0) ? wdt : 0;
+  const sdt = (running && S.brief <= 0) ? rdt : 0;
 
   if (running) {
-    S.t += rdt; S.wt += sdt;
+    S.t += rdt;
     if (SIM) {
       let bd = 1e9;
       for (const st of STOPS) { if (st.done) continue; const d = ((st.z - S.z) + LEN) % LEN; if (d < bd) bd = d; }
@@ -1330,8 +1330,16 @@ function tick(now) {
     }
     if (S.t >= S.shift) endShift();
 
+    // the world advances on real time in fixed sub-steps: a slow frame runs the world
+    // more times instead of less far, so a weak device covers the same road in the same
+    // five minutes. Capped at 8 so a tab coming back from a minute away cannot teleport.
+    const steps = Math.max(1, Math.min(8, Math.round((sdt || .016) / .02)));
+    const h = sdt / steps;
+    for (let _s = 0; _s < steps && S.run && !S.ended; _s++) {
+      S.wt += h;
+
     // speed
-    if (braking) { S.speed -= BRK * sdt; if (S.speed < 0.25) S.speed = 0; }
+    if (braking) { S.speed -= BRK * h; if (S.speed < 0.25) S.speed = 0; }
     else {
       // the throttle holds a target speed; it does not run away to 68 the moment you let go
       let tgt = CRUISE;
@@ -1339,31 +1347,31 @@ function tick(now) {
         const dd = ((st.z - S.z) + LEN) % LEN;
         if (!st.done && dd < 80) { tgt = Math.min(tgt, 5.2); break; }
       }
-      if (S.speed < tgt) S.speed = Math.min(tgt, S.speed + ACC * sdt);
-      else if (S.speed > tgt) S.speed = Math.max(tgt, S.speed - 2.4 * sdt);
+      if (S.speed < tgt) S.speed = Math.min(tgt, S.speed + ACC * h);
+      else if (S.speed > tgt) S.speed = Math.max(tgt, S.speed - 2.4 * h);
     }
     if (S.speed < 0) S.speed = 0;
     if (S.paused) S.speed = 0;
 
     // steering
     const lim = RW / 2 - 1.3;
-    S.lat = Math.max(-lim, Math.min(lim, S.lat + steerDir * STEER * sdt * (0.35 + S.speed / MAXV)));
+    S.lat = Math.max(-lim, Math.min(lim, S.lat + steerDir * STEER * h * (0.35 + S.speed / MAXV)));
 
-    S.z = (S.z + S.speed * sdt) % LEN;
-    S.km += S.speed * sdt / 1000;
+    S.z = (S.z + S.speed * h) % LEN;
+    S.km += S.speed * h / 1000;
 
     // engine sound
     if (AC && engGain) {
       const k = S.speed / MAXV;
       const target = S.muted ? 0 : (0.018 + 0.075 * k);
-      engGain.gain.value += (target - engGain.gain.value) * Math.min(1, dt * 8);
+      engGain.gain.value += (target - engGain.gain.value) * Math.min(1, h * 8);
       eng.frequency.value = 48 + 120 * k;
       engFilt.frequency.value = 300 + 1500 * k;
     }
 
     // stops
     for (const st of STOPS) {
-      st.cool = Math.max(0, st.cool - sdt);
+      st.cool = Math.max(0, st.cool - h);
       const d = ((st.z - S.z) + LEN) % LEN;
       if (!st.done && d < 34) st.armed = true;
       if (!st.done && st.cool === 0 && (d < 34 || (st.armed && d > LEN - 26))) {
@@ -1379,7 +1387,7 @@ function tick(now) {
           if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('corniche3d_best', String(Math.round(S.best))); } catch (e) {} }
         }
       }
-      if (!st.done && !st.called && d < 62 && d > 24) { st.called = true; conductorCall(); }
+      if (!st.done && !st.called && d < 150 && d > 24) { st.called = true; conductorCall(); }
       if (!st.done && d > LEN - 46 && d < LEN - 26 && st.cool === 0) {
         st.cool = 6;
         const why = S.speed >= 3.6 ? 'كنت سريع' : (S.lat <= 0.4 ? 'لسه مش في النص اليمين' : 'محدش استنى');
@@ -1390,9 +1398,9 @@ function tick(now) {
 
     // traffic
     for (const c of cars) {
-      c.z = (c.z + (c.dir > 0 ? -c.spd : c.spd) * sdt + LEN) % LEN;
+      c.z = (c.z + (c.dir > 0 ? -c.spd : c.spd) * h + LEN) % LEN;
       const rel = ((c.z - S.z) + LEN) % LEN;
-      c.cool = Math.max(0, (c.cool || 0) - sdt);
+      c.cool = Math.max(0, (c.cool || 0) - h);
       const gapZ = Math.min(rel, LEN - rel);
       const closing = c.dir > 0 ? (S.speed + c.spd) : Math.abs(S.speed - c.spd);
       if (c.cool === 0 && gapZ < 5.6 && Math.abs(c.lane - S.lat) < 1.75 && closing > 4.5) {
@@ -1403,6 +1411,7 @@ function tick(now) {
         blip(90, .3, 'sawtooth', .3);
         shake = 1; flash = .75; flashCol = '220,40,30';
       }
+    }
     }
   }
 
