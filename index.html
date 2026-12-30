@@ -23,16 +23,19 @@
   .chip b{font-size:calc(var(--u)*5.6);font-weight:800}
   .chip small{font-size:calc(var(--u)*3.3);opacity:.8;font-weight:600}
 
-  #topbar{position:absolute;top:max(calc(var(--u)*2),env(safe-area-inset-top));
-    left:calc(var(--u)*2.5);right:calc(var(--u)*2.5);
-    display:flex;justify-content:space-between;align-items:flex-start;gap:calc(var(--u)*1.6)}
-  #topbar .right{display:flex;gap:calc(var(--u)*1.4);flex-wrap:nowrap}
+  #topbar{position:absolute;top:max(calc(var(--u)*1.6),env(safe-area-inset-top));
+    left:calc(var(--u)*2);right:calc(var(--u)*2);
+    display:flex;flex-direction:column;align-items:stretch;gap:calc(var(--u)*.9);flex-wrap:nowrap}
+  #topbar .right{display:flex;gap:calc(var(--u)*1.1);flex-wrap:nowrap;align-items:center;justify-content:space-between}
+  #topbar .chip{padding:calc(var(--u)*.8) calc(var(--u)*1.5);font-size:calc(var(--u)*3.2);gap:calc(var(--u)*.7)}
+  #topbar .chip b{font-size:calc(var(--u)*3.9)}
+  #topbar .chip small{font-size:calc(var(--u)*2.8)}
 
   #flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(255,60,40,1)}
-  #hint{position:absolute;left:50%;transform:translateX(-50%);top:7.4%;
-    background:rgba(10,8,6,.9);border:1px solid rgba(255,214,150,.45);border-radius:calc(var(--u)*2.4);
-    padding:calc(var(--u)*1.8) calc(var(--u)*3.0);color:#ffe6bd;font-size:calc(var(--u)*4.2);
-    font-weight:700;white-space:normal;max-width:92%;line-height:1.4;z-index:5;text-align:center}
+  #hint{position:absolute;left:50%;transform:translateX(-50%);top:13.2%;
+    background:rgba(10,8,6,.88);border:1px solid rgba(255,214,150,.40);border-radius:calc(var(--u)*2.2);
+    padding:calc(var(--u)*1.1) calc(var(--u)*2.2);color:#ffe6bd;font-size:calc(var(--u)*3.5);
+    font-weight:700;white-space:nowrap;max-width:96%;line-height:1.25;z-index:5;text-align:center}
   #laneArrow{position:absolute;left:60%;top:27%;transform:translateX(-50%);z-index:5;
     display:flex;flex-direction:column;align-items:center;pointer-events:none;
     filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*1.2) rgba(0,0,0,.8));
@@ -44,10 +47,11 @@
     border-top:calc(var(--u)*4.4) solid #ffd08a}
   @keyframes lanePulse{0%,100%{opacity:.5;transform:translateX(-50%) translateY(0)}
     50%{opacity:1;transform:translateX(-50%) translateY(calc(var(--u)*2.2))}}
-  #nextStop{position:absolute;left:50%;transform:translateX(-50%);top:19.5%;z-index:5;
-    background:rgba(10,8,6,.72);border:1px solid rgba(255,214,150,.34);border-radius:calc(var(--u)*2);
-    padding:calc(var(--u)*.9) calc(var(--u)*2.4);color:#ffe6bd;font-size:calc(var(--u)*3.4);
-    font-weight:700;white-space:nowrap;pointer-events:none}
+  #topbar .row1{display:flex;align-items:center;gap:calc(var(--u)*1.1)}
+  #nextStop{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    background:rgba(10,8,6,.80);border:1px solid rgba(255,214,150,.34);border-radius:calc(var(--u)*2.6);
+    padding:calc(var(--u)*.8) calc(var(--u)*1.6);color:#ffe6bd;font-size:calc(var(--u)*3.2);
+    font-weight:700;pointer-events:none;text-align:center}
   #toast{position:absolute;left:50%;transform:translateX(-50%);
     top:26.5%;background:rgba(10,8,6,.88);color:#fff;
     border:1px solid rgba(255,214,150,.3);border-radius:calc(var(--u)*2.2);
@@ -115,14 +119,14 @@
   <div id="flash"></div>
   <div id="hint" class="hide"></div>
   <div id="laneArrow" class="hide"><i class="shaft"></i><i class="head"></i></div>
-  <div id="nextStop" class="hide"></div>
   <div id="hud">
     <div id="topbar">
+      <div class="row1"><div id="nextStop" class="hide"></div></div>
       <div class="right">
+        <div class="chip"><small>وقت</small><b id="clock">0:00</b></div>
         <div class="chip"><small>أجرة</small><b id="money">0</b></div>
         <div class="chip"><small>ركاب</small><b id="pax">0</b></div>
       </div>
-      <div class="chip"><small>الوقت</small><b id="clock">0:00</b></div>
     </div>
     <div id="toast"></div>
   </div>
@@ -152,6 +156,7 @@
       <div><span>خبطات</span><span id="endCrash">0</span></div>
       <div><span>أحسن أجرة</span><span id="endBest">0</span></div>
     </div>
+    <p id="endCmp" style="color:#ffe6bd;font-size:calc(var(--u)*4.2);font-weight:700;margin:0"></p>
     <p id="endWhy" style="color:#ffb066;font-size:calc(var(--u)*3.7);max-width:30ch"></p>
     <button class="cta" id="again">وردية تانية</button>
   </div>
@@ -691,16 +696,16 @@ function drawGauge(kmh) {
   box(h * .06, h * .06, w - h * .12, h - h * .12, rad); gctx.stroke();
   // digital readout, the same number the needle used to show
   gctx.fillStyle = '#ffb066';
-  gctx.font = 'bold ' + (h * .52) + 'px system-ui,sans-serif';
+  gctx.font = 'bold ' + (h * .40) + 'px system-ui,sans-serif';
   gctx.textAlign = 'center'; gctx.textBaseline = 'middle';
-  gctx.fillText(String(Math.round(kmh)), w * .40, h * .48);
+  gctx.fillText(String(Math.round(kmh)), w * .58, h * .40);
   gctx.fillStyle = 'rgba(255,236,205,.62)';
-  gctx.font = 'bold ' + (h * .17) + 'px system-ui,sans-serif';
-  gctx.textAlign = 'left';
-  gctx.fillText('كم/س', w * .58, h * .46);
+  gctx.font = 'bold ' + (h * .12) + 'px system-ui,sans-serif';
+  gctx.textAlign = 'center';
+  gctx.fillText('كم/س', w * .58, h * .62);
   // thin bar under the number
   const k = Math.max(0, Math.min(1, kmh / 80));
-  const bx = h * .14, bw2 = w - h * .28, by = h * .80, bh2 = h * .075;
+  const bx = h * .30, bw2 = w - h * .48, by = h * .78, bh2 = h * .055;
   gctx.fillStyle = 'rgba(255,236,205,.16)';
   box(bx, by, bw2, bh2, bh2 * .5); gctx.fill();
   gctx.fillStyle = '#ff8a3c';
@@ -722,8 +727,8 @@ function layout() {
   // place the drawn gauge exactly over the painted one in the cockpit photo
   const sc = Math.max(w / 760, h / 1350), dw = 760 * sc, dh = 1350 * sc;
   const ox = (w - dw) / 2, oy = (h - dh) / 2;
-  const gw = Math.round(dw * .20), gh = Math.round(dh * .062);
-  const gx = ox + dw * .415, gy = oy + dh * .736;
+  const gw = Math.round(dw * .255), gh = Math.round(dh * .158);
+  const gx = ox + dw * .048, gy = oy + dh * .697;
   gcv.style.left = gx + 'px'; gcv.style.top = gy + 'px';
   gcv.style.width = gw + 'px'; gcv.style.height = gh + 'px';
   gcv.width = gw * 2; gcv.height = gh * 2;
@@ -769,13 +774,13 @@ const pauseChip = document.createElement('div');
 pauseChip.className = 'chip'; pauseChip.textContent = '⏸'; pauseChip.style.pointerEvents = 'auto';
 pauseChip.style.cursor = 'pointer';
 pauseChip.onclick = () => { if (S.run && !S.ended) { S.paused = !S.paused; pauseChip.textContent = S.paused ? '▶' : '⏸'; } };
-$('topbar').appendChild(pauseChip);
+document.querySelector('#topbar .row1').appendChild(pauseChip);
 
 const muteChip = document.createElement('div');
 muteChip.className = 'chip'; muteChip.textContent = '🔊'; muteChip.style.pointerEvents = 'auto';
 muteChip.style.cursor = 'pointer';
 muteChip.onclick = () => { S.muted = !S.muted; muteChip.textContent = S.muted ? '🔇' : '🔊'; if (engGain) engGain.gain.value = 0; };
-$('topbar').appendChild(muteChip);
+document.querySelector('#topbar .row1').appendChild(muteChip);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && S.run && !S.ended) { S.paused = true; pauseChip.textContent = '▶'; }
@@ -790,7 +795,7 @@ function hudUpdate() {
   elClock.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   let nst = null, nd = 1e9;
   for (const st of STOPS) { if (st.done) continue; const d = ((st.z - S.z) + LEN) % LEN; if (d < nd) { nd = d; nst = st; } }
-  nextStopEl.textContent = nst ? 'الجاي: ' + nst.name + ' • ' + Math.round(nd) + ' م' : '';
+  nextStopEl.textContent = nst ? nst.name + ' • ' + Math.round(nd) + ' م • ' + nst.fare + ' ج' : '';
   drawGauge(S.speed * 3.6);
 }
 
@@ -804,11 +809,11 @@ function startShift() {
   pauseChip.textContent = '⏸';
   audioInit();
   if (AC && AC.state === 'suspended') AC.resume();
-  hintEl.textContent = 'امشي في النص اليمين وانزل تحت ١٠ كم/س عند العلامة';
+  hintEl.textContent = 'خليك يمين • انزل تحت ١٠ كم/س عند العلامة';
   laneArrow.classList.remove('hide');
   hintEl.classList.remove('hide');
   nextStopEl.classList.remove('hide');
-  hintT = 9;
+  hintT = 10;
   last = performance.now();
 }
 function endShift() {
@@ -820,6 +825,16 @@ function endShift() {
   $('endKm').textContent = S.km.toFixed(1) + ' كم';
   $('endCrash').textContent = S.crash;
   $('endBest').textContent = Math.round(S.bestFare);
+  let prev = -1;
+  try { prev = +(localStorage.getItem('corniche3d_last') || -1); } catch (e) {}
+  const cmpEl = $('endCmp');
+  if (prev >= 0) {
+    const d = Math.round(S.money) - prev;
+    cmpEl.textContent = d > 0 ? 'أحسن من الوردية اللي فاتت بـ ' + d + ' ج'
+      : (d < 0 ? 'أقل من الوردية اللي فاتت بـ ' + (-d) + ' ج' : 'زي الوردية اللي فاتت بالظبط');
+    cmpEl.style.color = d > 0 ? '#a8e6a0' : (d < 0 ? '#ffb066' : '#ffe6bd');
+  } else { cmpEl.textContent = ''; }
+  try { localStorage.setItem('corniche3d_last', String(Math.round(S.money))); } catch (e) {}
   if (S.money > S.best) { S.best = S.money; localStorage.setItem('corniche3d_best', String(Math.round(S.best))); }
   $('endWhy').textContent = S.pax === 0
     ? 'ماحدش ركب. الوقفة عايزاك تنزل تحت ١٠ كم/س، وتكون في النص اليمين، وتقرّب من العلامة.'
@@ -852,7 +867,6 @@ function tick(now) {
   const running = S.run && !S.paused && !S.ended;
   if (running && S.brief > 0) {
     S.brief -= dt;
-    if (S.brief <= 0) hintEl.textContent = 'قرّب من العلامة • انزل تحت ١٠ كم/س • خليك في النص اليمين';
   }
   const sdt = (running && S.brief <= 0) ? dt : 0;
 
@@ -913,7 +927,11 @@ function tick(now) {
           if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('corniche3d_best', String(Math.round(S.best))); } catch (e) {} }
         }
       }
-      if (!st.done && d > LEN - 40 && d < LEN - 1 && st.cool === 0) { st.cool = 6; toast('فاتك موقف ' + st.name + '!', 2.2, true); }
+      if (!st.done && d > LEN - 40 && d < LEN - 1 && st.cool === 0) {
+        st.cool = 6;
+        const why = S.speed >= 3.6 ? 'كنت سريع' : (S.lat <= 0.4 ? 'لسه مش في النص اليمين' : 'محدش استنى');
+        toast('فاتك موقف ' + st.name + ' — ' + why, 2.4, true);
+      }
     }
 
     // traffic
