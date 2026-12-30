@@ -12,7 +12,7 @@
   #app{position:fixed;inset:0;display:grid;place-items:center;background:#000}
   #stage{position:relative;overflow:hidden;background:#0b0b0b;width:100vw;height:100vh;--u:3.9px}
   #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-  #cockpit{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:2}
+  #cockpit{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:25% 50%;pointer-events:none;z-index:2}
   #hud{position:absolute;inset:0;z-index:4;pointer-events:none}
 
   .chip{background:rgba(10,8,6,.80);border:1px solid rgba(255,214,150,.22);
@@ -730,9 +730,9 @@ function layout() {
   camera.updateProjectionMatrix();
   // place the drawn gauge exactly over the painted one in the cockpit photo
   const sc = Math.max(w / 760, h / 1350), dw = 760 * sc, dh = 1350 * sc;
-  const ox = (w - dw) / 2, oy = (h - dh) / 2;
-  const gs = Math.round(dw * .27);
-  const gx = ox + dw * .105, gy = oy + dh * .755;
+  const ox = dw > w ? -(dw - w) * .25 : (w - dw) / 2, oy = (h - dh) / 2;
+  const gs = Math.round(dw * .238);
+  const gx = ox + dw * .052, gy = oy + dh * .703;
   gcv.style.left = gx + 'px'; gcv.style.top = gy + 'px';
   gcv.style.width = gs + 'px'; gcv.style.height = gs + 'px';
   gcv.width = gs * 2; gcv.height = gs * 2;
