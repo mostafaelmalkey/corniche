@@ -315,6 +315,27 @@ const lineMat = new T.MeshBasicMaterial({color: 0xf3ecdd, transparent: true, opa
 scene.add(band([[-RW/2+.5, .012, 0], [-RW/2+.72, .012, 1]], lineMat, 12));
 scene.add(band([[RW/2-.72, .012, 0], [RW/2-.5, .012, 1]], lineMat, 12));
 
+// painted shade from the buildings: soft dark band across the right of the road + pavement
+// (the sun sits over the sea, so real cast shadows would fall behind the buildings; this reads as light)
+const shadeCv = document.createElement('canvas'); shadeCv.width = 128; shadeCv.height = 4;
+{
+  const c = shadeCv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 128, 0);
+  g.addColorStop(0, 'rgba(24,18,12,0.62)');
+  g.addColorStop(0.45, 'rgba(24,18,12,0.30)');
+  g.addColorStop(1, 'rgba(24,18,12,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 128, 4);
+}
+const shadeTex = new T.CanvasTexture(shadeCv);
+shadeTex.wrapS = shadeTex.wrapT = T.RepeatWrapping;
+shadeTex.repeat.set(1, 40);
+const shadeMat = new T.MeshBasicMaterial({map: shadeTex, transparent: true, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+// road edge, darkest at the kerb
+scene.add(band([[RW/2-3.1, .104, 1], [RW/4, .116, .55], [RW/2, .016, 0]], shadeMat, 22));
+// pavement, darkest at the building line
+scene.add(band([[RW/2+.36, .278, 1], [RW/2+5.15, .278, 0]], shadeMat, 22));
+
 /* ---------- sea ---------- */
 const seaCv = document.createElement('canvas'); seaCv.width = seaCv.height = 256;
 {
