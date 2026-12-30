@@ -30,6 +30,10 @@
   #topbar .chip{padding:calc(var(--u)*.8) calc(var(--u)*1.5);font-size:calc(var(--u)*3.2);gap:calc(var(--u)*.7)}
   #topbar .chip b{font-size:calc(var(--u)*3.9)}
   #topbar .chip small{font-size:calc(var(--u)*2.8)}
+  #topbar .chip.pax b{font-size:calc(var(--u)*5.2)}
+  .qrow{display:flex;align-items:center;gap:calc(var(--u)*1.2)}
+  .qlabel{font-size:calc(var(--u)*3.4);color:#ffe6bd;opacity:.85;font-weight:700}
+  .ghost.on{background:linear-gradient(#ffcf7e,#e89a3a);color:#2a1602;border-color:transparent}
 
   #flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(255,60,40,1)}
   #hint{position:absolute;left:50%;transform:translateX(-50%);top:13.2%;
@@ -69,6 +73,8 @@
     background:linear-gradient(118deg,rgba(255,238,210,.20) 0%,rgba(255,238,210,.04) 38%,rgba(255,238,210,0) 62%)}
   #vig{position:absolute;inset:0;z-index:3;pointer-events:none;
     background:radial-gradient(115% 78% at 50% 46%,rgba(0,0,0,0) 42%,rgba(12,7,3,.30) 78%,rgba(8,4,2,.52) 100%)}
+  #nextStop.ready{border-color:rgba(255,196,110,.95);background:rgba(120,64,14,.86);
+    color:#fff2d8;box-shadow:0 0 calc(var(--u)*3) rgba(255,170,70,.45)}
   #toast{position:absolute;left:50%;transform:translateX(-50%);
     top:26.5%;background:rgba(10,8,6,.88);color:#fff;
     border:1px solid rgba(255,214,150,.3);border-radius:calc(var(--u)*2.2);
@@ -95,6 +101,7 @@
     100%{box-shadow:0 0 0 calc(var(--u)*3) rgba(255,200,120,0)}}
   .btn.steer{width:calc(var(--u)*19);height:calc(var(--u)*19);font-size:calc(var(--u)*8)}
   .btn.small{width:calc(var(--u)*12);height:calc(var(--u)*12);font-size:calc(var(--u)*3.1)}
+  .btn.horn{width:calc(var(--u)*19);height:calc(var(--u)*19);font-size:calc(var(--u)*3.6)}
   .btn.brake{width:calc(var(--u)*24);height:calc(var(--u)*24);font-size:calc(var(--u)*4.6);
     background:rgba(120,20,16,.66);border-color:rgba(255,150,130,.5)}
   .cluster{display:flex;gap:calc(var(--u)*2.2);align-items:flex-end}
@@ -150,14 +157,14 @@
       <div class="right">
         <div class="chip"><small>وقت</small><b id="clock">0:00</b></div>
         <div class="chip"><small>أجرة</small><b id="money">0</b></div>
-        <div class="chip"><small>ركاب</small><b id="pax">0</b></div>
+        <div class="chip pax"><small>ركاب</small><b id="pax">0</b></div>
       </div>
     </div>
     <div id="toast"></div>
   </div>
   <div id="controls">
     <div class="btn steer lft" id="left">◀</div>
-    <div class="btn small hrn" id="horn">كلاكس</div>
+    <div class="btn horn hrn" id="horn">كلاكس</div>
     <div class="btn steer rgt" id="right">▶</div>
     <div class="btn brake brk" id="brake">فرامل</div>
   </div>
@@ -166,10 +173,13 @@
     <h1>كورنيش</h1>
     <p>سوّق الميكروباص على كورنيش إسكندرية، وقف للركاب، ولمّ الأجرة قبل ما الوردية تخلص.</p>
     <button class="cta" id="go">يلا بينا</button>
+    <div class="qrow">
+      <span class="qlabel">الجودة</span>
+      <button class="ghost" id="qHigh">عالية</button>
+      <button class="ghost" id="qLight">خفيفة</button>
+    </div>
     <div class="row">
       <button class="ghost" id="mute">🔊 الصوت</button>
-      <button class="ghost" id="qHigh">جودة عالية</button>
-      <button class="ghost" id="qLight">جودة خفيفة</button>
     </div>
   </div>
 
@@ -235,8 +245,8 @@ tex.asphalt.wrapS = tex.asphalt.wrapT = T.RepeatWrapping;
 let DPR = Math.min(window.devicePixelRatio || 1, 1.25);
 const renderer = new T.WebGLRenderer({canvas: glc, antialias: DPR < 1.5, powerPreference: 'high-performance'});
 renderer.setPixelRatio(DPR);
-let QUAL = 'high';
-try { QUAL = localStorage.getItem('corniche3d_q') || 'high'; } catch (e) {}
+let QUAL = 'light';
+try { QUAL = localStorage.getItem('corniche3d_q') || 'light'; } catch (e) {}
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;   // refreshed every other frame: half the shadow cost, no visible lag
@@ -523,6 +533,9 @@ const roofs = [];
     const side = new T.MeshStandardMaterial({map: t, roughness: .82, metalness: .02, color: 0xffffff});
     const plain = new T.MeshStandardMaterial({color: 0xcbbfad, roughness: .92});
     const mats = [side, side, plain, plain, side, side];   // +x -x +y -y +z -z
+    const loSide = new T.MeshLambertMaterial({map: t, color: 0xffffff});
+    const loPlain = new T.MeshLambertMaterial({color: 0xcbbfad});
+    const loMats = [loSide, loSide, loPlain, loPlain, loSide, loSide];
     const list = specs[f];
     const im = new T.InstancedMesh(box, mats, list.length);
     im.castShadow = true; im.receiveShadow = true;
@@ -542,6 +555,7 @@ const roofs = [];
     }
     im.instanceMatrix.needsUpdate = true;
     im.frustumCulled = false;
+    im.userData.hiMats = mats; im.userData.loMats = loMats;
     scene.add(im);
     bldMeshes.push(im);
   }
@@ -647,7 +661,7 @@ const folk = [];
     sp.position.set(x + (-1 / ln) * off, .26 + .95, z + (dx / ln) * off);
     const shIdx = addBlob(sp.position.x, sp.position.z, 1.15, 1.15, .28);
     sp.userData = {z0: sp.position.z, x0: sp.position.x, ph: rnd() * 6.28, sp: .5 + rnd() * .9, sh: shIdx,
-      walk: .55 + rnd() * .65, dir: rnd() > .5 ? 1 : -1,
+      walk: .55 + rnd() * .65, dir: rnd() > .5 ? 1 : -1, idx: i,
       ox: -1 / ln, oz: dx / ln, dodge: 0};
     folk.push(sp); scene.add(sp);
   }
@@ -673,7 +687,7 @@ const BUMPS = [];
 
 /* ---------- traffic (instanced: six draw calls for every car) ---------- */
 const cars = [];
-const CAR_N = 8;
+const CAR_N = 28;
 const carParts = {};
 {
   const bodyGeo = new T.BoxGeometry(1.85, .82, 4.3);
@@ -694,7 +708,7 @@ const carParts = {};
   const cols = [0xdad6cd, 0x2d3a4a, 0x8d1f1c, 0x3a5a45, 0xd8c9a2, 0x1b1b1d, 0xe8e4dc, 0x6d7b8a];
   const cc = new T.Color();
   for (let i = 0; i < CAR_N; i++) {
-    const dir = i % 3 === 0 ? 1 : -1;          // 1 = oncoming (toward the player)
+    const dir = i % 5 < 3 ? 1 : -1;            // 1 = oncoming (toward the player): the corniche is a two-way road
     const lane = dir === 1 ? -(3.2 + Math.random() * .6) : (3.2 + Math.random() * .6);
     cc.setHex(cols[i % cols.length]);
     carParts.body.setColorAt(i, cc); carParts.cab.setColorAt(i, cc);
@@ -761,7 +775,7 @@ function signTexture(name, hex) {
       cw.position.set(x + (-1 / ln) * (off - 1.7), 1.25, z + (dx / ln) * (off - 1.7) + cz);
       scene.add(cw); crowd.push(cw);
     }
-    STOPS.push({z, name: names[i % names.length], fare: 6 + (i % 4) * 2, pp, sh, sign, crowd, done: false, cool: 0, wait: 2 + (i % 2), called: false});
+    STOPS.push({z, name: names[i % names.length], fare: 6 + (i % 4) * 2, pp, sh, sign, bar, crowd, done: false, cool: 0, wait: 2 + (i % 2), called: false});
   }
 }
 
@@ -924,12 +938,27 @@ function placeArrow() {
 }
 function applyQuality(q) {
   QUAL = q;
+  const light = q === 'light';
   try { localStorage.setItem('corniche3d_q', q); } catch (e) {}
-  DPR = q === 'light' ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+  DPR = light ? .75 : Math.min(window.devicePixelRatio || 1, 1.25);
   renderer.setPixelRatio(DPR);
-  renderer.shadowMap.enabled = q === 'high';
-  sun.castShadow = q === 'high';
-  for (const mm of bldMeshes) mm.castShadow = q === 'high';
+  // the shadow pass is the expensive half of every frame: gone entirely on light
+  renderer.shadowMap.enabled = !light;
+  sun.castShadow = !light;
+  for (const mm of bldMeshes) {
+    mm.castShadow = !light;
+    if (mm.userData.loMats) mm.material = light ? mm.userData.loMats : mm.userData.hiMats;
+  }
+  // half the shadow resolution on high
+  if (!light && sun.shadow.mapSize.x !== 256) {
+    sun.shadow.mapSize.set(256, 256);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  }
+  // shorter street on light: the far half is fog anyway
+  camera.far = light ? 1150 : 2400;
+  camera.updateProjectionMatrix();
+  scene.fog.density = light ? 0.0056 : 0.0039;
+  for (const s of STOPS) { if (s.crowd) for (const cw of s.crowd) cw.visible = !light; }
   renderer.shadowMap.needsUpdate = true;
   layout();
   const hb = $('qHigh'), lb = $('qLight');
@@ -996,7 +1025,13 @@ function hudUpdate() {
   elClock.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   let nst = null, nd = 1e9;
   for (const st of STOPS) { if (st.done) continue; const d = ((st.z - S.z) + LEN) % LEN; if (d < nd) { nd = d; nst = st; } }
-  nextStopEl.textContent = nst ? nst.name + ' • ' + Math.round(nd) + ' م • ' + nst.fare + ' ج' : '';
+  if (nst) {
+    const served = STOPS.filter(s => s.done).length;
+    const ready = nd < 100;
+    nextStopEl.textContent = (ready ? 'استعد • ' : '') + nst.name + ' • ' + served + '/' + STOPS.length
+      + ' • ' + Math.round(nd) + ' م • ' + nst.fare + ' ج';
+    nextStopEl.classList.toggle('ready', ready);
+  } else nextStopEl.textContent = '';
   drawGauge(S.speed * 3.6);
 }
 
@@ -1140,7 +1175,7 @@ function tick(now) {
           const got = st.wait || 2, gain = st.fare * got;
           S.pax += got; S.money += gain;
           S.bestFare = Math.max(S.bestFare, gain);
-          toast(got + ' ركبوا في ' + st.name + ' +' + gain + ' ج', 1.7);
+          toast(got + ' ركبوا في ' + st.name + ' +' + gain + ' ج', 3.0);
           blip(880, .12, 'sine', .2); setTimeout(() => blip(1320, .16, 'sine', .16), 90);
           if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('corniche3d_best', String(Math.round(S.best))); } catch (e) {} }
         }
@@ -1250,10 +1285,20 @@ function tick(now) {
   }
   seaNormal.offset.y = (seaNormal.offset.y + dt * .012) % 1;
   updateBlobs();
-  for (const f of folk) f.visible = true;
+  for (const f of folk) f.visible = QUAL !== 'light' || (f.userData.idx % 2 === 0);
 
   if (hintT > 0) { hintT -= dt; if (hintT <= 0) hintEl.classList.add('hide'); }
   placeArrow();
+  {
+    let nst = null, nd = 1e9;
+    for (const st of STOPS) { if (st.done) continue; const d = ((st.z - S.z) + LEN) % LEN; if (d < nd) { nd = d; nst = st; } }
+    for (const st of STOPS) {
+      if (!st.sign) continue;
+      const grow = st === nst ? 1 + Math.min(.45, Math.max(0, (120 - nd) / 120) * .45) : 1;
+      st.sign.scale.setScalar(grow);
+      if (st.bar) st.bar.scale.setScalar(grow);
+    }
+  }
   // toast timer
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.style.opacity = '0'; }
   shake *= (1 - 3.2 * dt); if (shake < .002) shake = 0;
@@ -1266,7 +1311,7 @@ function tick(now) {
   else if (ctxFlash.style.opacity !== '0') ctxFlash.style.opacity = '0';
 
   hudUpdate();
-  if (!SIM) { if ((shadowTick = (shadowTick + 1) & 1) === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
+  if (!SIM) { if ((shadowTick = (shadowTick + 1) % 3) === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
 }
 
 /* ---------- boot ---------- */
