@@ -22,10 +22,9 @@
     -webkit-mask-image:radial-gradient(ellipse 72% 86% at 50% 50%,#000 84%,transparent 100%);
             mask-image:radial-gradient(ellipse 72% 86% at 50% 50%,#000 84%,transparent 100%)}
   #mir:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.10),transparent 45%,rgba(0,0,0,.28))}
-  #camBtn{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--u)*31);
-    padding:calc(var(--u)*.9) calc(var(--u)*1.8);border-radius:999px;font-size:calc(var(--u)*2.9);
-    background:rgba(14,20,24,.42);color:#ffe2b8;border:1px solid rgba(255,214,150,.22);
-    backdrop-filter:blur(4px);font-family:inherit;font-weight:700}
+  #camBtn{padding:calc(var(--u)*.55) calc(var(--u)*1.0);border-radius:999px;font-size:calc(var(--u)*3.1);
+    background:rgba(14,20,24,.55);color:#ffe2b8;border:1px solid rgba(255,214,150,.28);
+    font-family:inherit;font-weight:700;flex:0 0 auto}
   #hud{position:absolute;inset:0;z-index:4;pointer-events:none}
 
   .chip{background:rgba(10,8,6,.80);border:1px solid rgba(255,214,150,.22);
@@ -41,9 +40,13 @@
     display:flex;flex-direction:column;align-items:stretch;gap:calc(var(--u)*.9);flex-wrap:nowrap}
   #topbar .right{display:flex;gap:calc(var(--u)*1.1);flex-wrap:nowrap;align-items:center;justify-content:space-between}
   #topbar .right{justify-content:flex-end;gap:calc(var(--u)*.7);overflow:hidden}
-  #topbar .chip{padding:calc(var(--u)*.55) calc(var(--u)*.85);font-size:calc(var(--u)*2.7);gap:calc(var(--u)*.4)}
-  #topbar .chip b{font-size:calc(var(--u)*3.3)}
-  #topbar .chip small{font-size:calc(var(--u)*2.2)}
+  #topbar .chip{padding:calc(var(--u)*.45) calc(var(--u)*.75);font-size:calc(var(--u)*2.4);gap:calc(var(--u)*.35);opacity:.92}
+  #topbar .chip b{font-size:calc(var(--u)*3.0)}
+  #topbar .chip small{font-size:calc(var(--u)*2.0)}
+  #nextStop .sname{font-size:calc(var(--u)*5.0);font-weight:800;color:#fff3dd}
+  #nextStop .sdist{font-size:calc(var(--u)*4.6);font-weight:800;color:#ffd79a;margin-inline-start:calc(var(--u)*1.4)}
+  #nextStop .sfare{font-size:calc(var(--u)*3.2);font-weight:700;color:#ffcf87;opacity:.9;margin-inline-start:calc(var(--u)*1.2)}
+  #nextStop .sgo{font-size:calc(var(--u)*4.0);font-weight:800;color:#8fe08f;margin-inline-end:calc(var(--u)*1.2)}
   #topbar .chip.pax b{font-size:calc(var(--u)*5.2)}
   .qrow{display:flex;align-items:center;gap:calc(var(--u)*1.2)}
   .qlabel{font-size:calc(var(--u)*3.4);color:#ffe6bd;opacity:.85;font-weight:700}
@@ -168,7 +171,7 @@
   <div id="call"></div>
   <div id="hud">
     <div id="topbar">
-      <div class="row1"><div id="nextStop" class="hide"></div></div>
+      <div class="row1"><div id="nextStop" class="hide"></div><button id="camBtn" title="شوف الطريق">👁</button></div>
       <div class="right">
         <div class="chip spd"><b id="spd">0</b><small>كم/س</small></div>
         <div class="chip"><small>وقت</small><b id="clock">0:00</b></div>
@@ -177,7 +180,6 @@
       </div>
     </div>
     <div id="toast"></div>
-    <button id="camBtn">شوف الطريق</button>
   </div>
   <div id="controls">
     <div class="btn steer lft" id="left">◀</div>
@@ -310,6 +312,27 @@ const skyBand = new T.Mesh(
 );
 skyBand.position.y = 250;
 scene.add(skyBand);
+// the band is a cylinder and the sky photo does not wrap: its seam showed as a pale slab standing in
+// the sea with a hard vertical edge. Mirror the photo so the two ends meet and the seam disappears.
+{
+  let tries = 0;
+  const mkSeamless = () => {
+    const im = tex.sky && tex.sky.image;
+    if (!im || !im.width) { if (tries++ < 60) requestAnimationFrame(mkSeamless); return; }
+    const cv = document.createElement('canvas');
+    cv.width = im.width * 2; cv.height = im.height;
+    const c2 = cv.getContext('2d');
+    c2.drawImage(im, 0, 0);
+    c2.save(); c2.translate(im.width * 2, 0); c2.scale(-1, 1); c2.drawImage(im, 0, 0); c2.restore();
+    const nt = new T.CanvasTexture(cv);
+    nt.colorSpace = T.SRGBColorSpace;
+    nt.wrapS = T.RepeatWrapping; nt.wrapT = T.ClampToEdgeWrapping;
+    nt.repeat.set(1, 1);
+    skyBand.material.map = nt;
+    skyBand.material.needsUpdate = true;
+  };
+  mkSeamless();
+}
 const sky = new T.Mesh(new T.SphereGeometry(1500, 24, 14), skyMat);
 sky.frustumCulled = false;
 scene.add(sky);
@@ -590,7 +613,7 @@ const roofs = [];
       s.set(w, h, d);
       m.compose(p, q, s);
       im.setMatrixAt(i, m);
-      if (sp.rot > .34) roofs.push({x: p.x, z: p.z, y: h, a: Math.atan2(dx, 1), d: d});
+      if (sp.rot > .34) roofs.push({x: p.x, z: p.z, y: h, a: Math.atan2(dx, 1), d: d, w: w});
     }
     im.instanceMatrix.needsUpdate = true;
     im.frustumCulled = false;
@@ -599,6 +622,22 @@ const roofs = [];
     bldMeshes.push(im);
   }
 }
+// a continuous back row behind the front row, so a gap between two blocks never shows sky and sea
+{
+  const backs = [
+    {off: 15.5, h: 19, tex: 'facade5'},
+    {off: 24.0, h: 24, tex: 'facade8'},
+    {off: 33.0, h: 27, tex: 'facade2'}
+  ];
+  for (const b of backs) {
+    const t = tex[b.tex];
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(1, 1);
+    const mat = new T.MeshStandardMaterial({map: t, roughness: .88, metalness: .02, color: 0xe8e0d2});
+    scene.add(band([[RW / 2 + b.off, -.2], [RW / 2 + b.off, b.h]], mat, Math.max(8, b.h * ASPECT[b.tex])));
+  }
+}
+
 // rooftop water tanks and parapets: the skyline is never a clean cut
 {
   const tankGeo = new T.BoxGeometry(1, 1, 1);
@@ -638,7 +677,7 @@ const roofs = [];
     const ca = Math.cos(r.a), sa = Math.sin(r.a);
     const nx = ca, nz = -sa;                    // wall face pointing at the road
     const sx = Math.min(3.6, 1.8 + rr() * 1.6), sy = .55 + rr() * .35;
-    _p.set(r.x + nx * (r.d / 2 + 1.5), 3.0 + rr() * 1.1, r.z + nz * (r.d / 2 + 1.5));
+    _p.set(r.x + nx * ((r.w || r.d) / 2 + 1.1), 3.0 + rr() * 1.1, r.z + nz * ((r.w || r.d) / 2 + 1.1));
     _q.setFromAxisAngle(_up, r.a);
     _s.set(.34, sy, sx);
     _m.compose(_p, _q, _s);
@@ -820,6 +859,7 @@ function signTexture(name, hex) {
 
 /* ---------- state ---------- */
 const SIM = false;
+const TOPVIEW = location.search.indexOf('top=1') >= 0;
 const S = {
   run: false, paused: false, ended: false,
   z: 0, speed: 0, lat: 0, money: 0, pax: 0, km: 0, crash: 0, bestFare: 0, brief: 0,
@@ -1145,10 +1185,12 @@ function hudUpdate() {
   let nst = null, nd = 1e9;
   for (const st of STOPS) { if (st.done) continue; const d = ((st.z - S.z) + LEN) % LEN; if (d < nd) { nd = d; nst = st; } }
   if (nst) {
-    const served = STOPS.filter(s => s.done).length;
     const ready = nd < 100;
-    nextStopEl.textContent = (ready ? 'استعد • ' : '') + nst.name + ' • ' + served + ' وقفة'
-      + ' • ' + Math.round(nd) + ' م • ' + nst.fare + ' ج';
+    const now = nd < 16;
+    nextStopEl.innerHTML = (now ? '<span class="sgo">قف</span>' : (ready ? '<span class="sgo">استعد</span>' : ''))
+      + '<span class="sname">' + nst.name + '</span>'
+      + '<span class="sdist">' + Math.round(nd) + ' م</span>'
+      + '<span class="sfare">' + nst.fare + ' ج</span>';
     nextStopEl.classList.toggle('ready', ready);
   } else nextStopEl.textContent = '';
   drawGauge(S.speed * 3.6);
@@ -1157,13 +1199,18 @@ function hudUpdate() {
 /* ---------- game flow ---------- */
 function startShift() {
   S.run = true; S.ended = false; S.paused = false;
-  S.z = 0; S.speed = 0; S.lat = 2.6; S.brief = 2.6; S.money = 0; S.pax = 0; S.km = 0; S.crash = 0; S.t = 0; S.bestFare = 0;
+  S.z = 0;
+  { const zp = new URLSearchParams(location.search).get('z'); if (zp) S.z = Number(zp) || 0; }
+  S.speed = 0; S.lat = 2.6; S.brief = 2.6; S.money = 0; S.pax = 0; S.km = 0; S.crash = 0; S.t = 0; S.bestFare = 0;
   STOPS.forEach(s => { s.done = false; s.cool = 0; s.called = false; s.pp.visible = true; if (s.crowd) for (const cw of s.crowd) cw.visible = true; });
   $('start').classList.add('hide');
   $('end').classList.add('hide');
   pauseChip.textContent = '⏸';
   audioInit();
   if (AC && AC.state === 'suspended') AC.resume();
+  toastT = 0; toastEl.style.opacity = '0'; toastEl.textContent = ''; toastEl.classList.remove('warn');
+  { const cEl = $('call'); cEl.textContent = ''; cEl.classList.remove('on'); clearTimeout(conductorCall._t); }
+  if (typeof hintT !== 'undefined') hintT = 0;
   hintEl.textContent = 'خليك يمين • انزل تحت ١٠ كم/س عند العلامة';
   laneArrow.classList.remove('hide');
   hintEl.classList.remove('hide');
@@ -1333,6 +1380,13 @@ function tick(now) {
   // with the cabin hidden the view drops to a bonnet cam, so the road still fills the frame
   const cabOff = document.body.classList.contains('nocab');
   const camY = (cabOff ? 1.85 : 2.5) + bob;
+  if (TOPVIEW) {
+    camera.position.set(px, 90, camZ);
+    camera.lookAt(px, 0, camZ + 1);
+    camera.fov = 55; camera.updateProjectionMatrix();
+    sky.position.copy(camera.position); sea.position.set(camera.position.x + 904, -1.45, camera.position.z);
+    return;
+  }
   camera.position.set(px, camY, camZ);
   const la = S.z + (cabOff ? 30 : 42), lx = cx(la) + (-1 / Math.hypot(1, cdx(la))) * S.lat;
   camera.lookAt(lx, camY - (cabOff ? 3.1 : 6.4), la);
