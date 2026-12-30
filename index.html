@@ -471,14 +471,15 @@ const folk = [];
   };
   let seed = 21;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 110; i++) {
     const z = rnd() * LEN;
     const x = cx(z), dx = cdx(z), ln = Math.hypot(1, dx);
     const off = RW / 2 + 2 + rnd() * 7;
     const sp = mk(rnd() > .5 ? 'pax1' : 'pax2', 1.0, 1.9);
     sp.position.set(x + (-1 / ln) * off, .26 + .95, z + (dx / ln) * off);
     const fs = contact(1.15, 1.15); fs.position.set(sp.position.x, .28, sp.position.z);
-    sp.userData = {z0: sp.position.z, x0: sp.position.x, ph: rnd() * 6.28, sp: .5 + rnd() * .9, sh: fs};
+    sp.userData = {z0: sp.position.z, x0: sp.position.x, ph: rnd() * 6.28, sp: .5 + rnd() * .9, sh: fs,
+      walk: .55 + rnd() * .65, dir: rnd() > .5 ? 1 : -1};
     folk.push(sp); scene.add(sp); scene.add(fs);
   }
 }
@@ -893,8 +894,11 @@ function tick(now) {
   glintGrp.rotation.y = Math.atan2(250, 820);
   glintTex.offset.y = (glintTex.offset.y + dt * .06) % 1;
   for (const f of folk) {
-    f.position.z = f.userData.z0 + Math.sin(S.t * f.userData.sp + f.userData.ph) * 2.6;
-    f.position.y = .26 + .95 + Math.abs(Math.sin(S.t * f.userData.sp * 2 + f.userData.ph)) * .05;
+    // people walk the pavement instead of swaying in place
+    const span = 44, d = (S.t * f.userData.walk) % span;
+    f.position.z = f.userData.z0 + (f.userData.dir > 0 ? d - span / 2 : span / 2 - d);
+    f.position.y = .26 + .95 + Math.abs(Math.sin(S.t * 3.1 + f.userData.ph)) * .055;
+    f.scale.x = f.userData.dir > 0 ? -1.0 : 1.0;
     f.userData.sh.position.set(f.position.x, .28, f.position.z);
   }
   for (const bp of BUMPS) {
