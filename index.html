@@ -288,9 +288,14 @@ const sunCv = document.createElement('canvas'); sunCv.width = sunCv.height = 128
   c.fillStyle = g; c.fillRect(0, 0, 128, 128);
 }
 const sunTex = new T.CanvasTexture(sunCv);
-const sunSprite = new T.Sprite(new T.SpriteMaterial({map: sunTex, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending}));
-sunSprite.scale.set(140, 140, 1);
+const sunSprite = new T.Sprite(new T.SpriteMaterial({map: sunTex, transparent: true, depthWrite: false, fog: false}));
+sunSprite.scale.set(96, 96, 1);
 scene.add(sunSprite);
+// wide warm halo: the light bleeds into the sky instead of ending on a hard disc edge
+const haloGlow = new T.Sprite(new T.SpriteMaterial({map: sunTex, transparent: true, depthWrite: false, fog: false, opacity: .38, blending: T.AdditiveBlending}));
+haloGlow.scale.set(420, 420, 1);
+haloGlow.position.copy(sunSprite.position);
+scene.add(haloGlow);
 
 /* ---------- lights: one sun ---------- */
 const sun = new T.DirectionalLight(0xffd2a1, 2.35);
@@ -340,12 +345,14 @@ function band(profile, mat, uvLen) {
 }
 
 // asphalt with a crown
-const asphaltMat = new T.MeshStandardMaterial({map: tex.asphalt, roughness: .95, metalness: .02, color: 0xffffff});
+const asphaltMat = new T.MeshStandardMaterial({map: tex.asphalt, roughness: .88, metalness: .03, color: 0xb9b4ab});
 tex.asphalt.repeat.set(1, 1);
 scene.add(band([[-RW/2, 0], [-RW/4, .10], [0, .17], [RW/4, .10], [RW/2, 0]], asphaltMat, 11));
 
 // pavement on the right, kerb, and a low garden wall
-const paveMat = new T.MeshStandardMaterial({color: 0x8f8676, roughness: .95});
+const paveTex = tex.asphalt.clone();
+paveTex.needsUpdate = true; paveTex.wrapS = paveTex.wrapT = T.RepeatWrapping;
+const paveMat = new T.MeshStandardMaterial({map: paveTex, color: 0xcfc7b4, roughness: .93});
 scene.add(band([[RW/2, .02], [RW/2+.35, .26], [RW/2+5.2, .26], [RW/2+5.6, .18]], paveMat, 14));
 
 // stone sea wall on the left: face + capstone
@@ -723,7 +730,15 @@ function signTexture(name, hex) {
     sign.rotation.y = Math.atan2(dx, 1) + Math.PI;
     scene.add(post); scene.add(sign);
     scene.add(sh); scene.add(pp);
-    STOPS.push({z, name: names[i % names.length], fare: 6 + (i % 4) * 2, pp, sh, sign, done: false, cool: 0, wait: 2 + (i % 2), called: false});
+    const crowd = [];
+    for (let k = 0; k < 2; k++) {
+      const cw = new T.Sprite(new T.SpriteMaterial({map: (i + k) % 2 ? tex.pax1 : tex.pax2, transparent: true, depthWrite: false}));
+      cw.scale.set(1.0, 1.9, 1);
+      const cz = (k ? 1.6 : -1.4) + (i % 3) * .4;
+      cw.position.set(x + (-1 / ln) * (off - 1.7), 1.25, z + (dx / ln) * (off - 1.7) + cz);
+      scene.add(cw); crowd.push(cw);
+    }
+    STOPS.push({z, name: names[i % names.length], fare: 6 + (i % 4) * 2, pp, sh, sign, crowd, done: false, cool: 0, wait: 2 + (i % 2), called: false});
   }
 }
 
@@ -966,7 +981,7 @@ function hudUpdate() {
 function startShift() {
   S.run = true; S.ended = false; S.paused = false;
   S.z = 0; S.speed = 0; S.lat = 2.6; S.brief = 2.6; S.money = 0; S.pax = 0; S.km = 0; S.crash = 0; S.t = 0; S.bestFare = 0;
-  STOPS.forEach(s => { s.done = false; s.cool = 0; s.called = false; s.pp.visible = true; });
+  STOPS.forEach(s => { s.done = false; s.cool = 0; s.called = false; s.pp.visible = true; if (s.crowd) for (const cw of s.crowd) cw.visible = true; });
   $('start').classList.add('hide');
   $('end').classList.add('hide');
   pauseChip.textContent = '⏸';
@@ -1098,6 +1113,7 @@ function tick(now) {
       if (!st.done && st.cool === 0 && d < 34 && d > -8) {
         if (S.speed < 3.6 && S.lat > 0.4) {
           st.done = true; st.pp.visible = false; st.cool = 8;
+          if (st.crowd) for (const cw of st.crowd) cw.visible = false;
           const got = st.wait || 2, gain = st.fare * got;
           S.pax += got; S.money += gain;
           S.bestFare = Math.max(S.bestFare, gain);
@@ -1145,6 +1161,7 @@ function tick(now) {
   sun.target.position.set(camera.position.x, 0, camera.position.z);
   sun.target.updateMatrixWorld();
   sunSprite.position.set(camera.position.x + 250, 52, camera.position.z + 820);
+  haloGlow.position.copy(sunSprite.position);
   glintGrp.position.set(camera.position.x + 26, -1.40, camera.position.z + 690);
   glintGrp.rotation.y = Math.atan2(250, 820);
   glintTex.offset.y = (glintTex.offset.y + dt * .06) % 1;
