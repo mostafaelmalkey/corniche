@@ -177,8 +177,9 @@ for (const k in SRC) { tex[k] = loader.load(SRC[k]); tex[k].colorSpace = T.SRGBC
 tex.asphalt.wrapS = tex.asphalt.wrapT = T.RepeatWrapping;
 
 /* ---------- renderer ---------- */
-const renderer = new T.WebGLRenderer({canvas: glc, antialias: true, powerPreference: 'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+const renderer = new T.WebGLRenderer({canvas: glc, antialias: DPR < 1.5, powerPreference: 'high-performance'});
+renderer.setPixelRatio(DPR);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.toneMapping = T.ACESFilmicToneMapping;
