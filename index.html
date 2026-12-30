@@ -46,6 +46,7 @@
   #topbar .row1 .chip{flex-direction:row;font-size:calc(var(--u)*3.4);padding:calc(var(--u)*.5) calc(var(--u)*1.0);opacity:.92}
   #nextStop .sname{font-size:calc(var(--u)*5.2);font-weight:800;color:#fff3dd}
   #nextStop .sdist{font-size:calc(var(--u)*4.9);font-weight:800;color:#ffd79a;margin-inline-start:calc(var(--u)*1.4)}
+  #nextStop .sdot{font-size:calc(var(--u)*3.2);color:#ffd79a;opacity:.45;margin-inline-start:calc(var(--u)*1.2)}
   #nextStop .sfare{font-size:calc(var(--u)*3.2);font-weight:700;color:#ffcf87;opacity:.9;margin-inline-start:calc(var(--u)*1.2)}
   #nextStop .sgo{font-size:calc(var(--u)*4.0);font-weight:800;color:#8fe08f;margin-inline-end:calc(var(--u)*1.2)}
   #topbar .chip.pax b{font-size:calc(var(--u)*5.2)}
@@ -162,9 +163,10 @@
   @keyframes sp{to{transform:rotate(360deg)}}
   #stats{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2.6) calc(var(--u)*4);
     font-size:calc(var(--u)*4.2);margin:calc(var(--u)*1) 0}
-  #stats div{display:flex;justify-content:space-between;gap:calc(var(--u)*3);
+  #stats div{display:flex;justify-content:flex-start;gap:calc(var(--u)*1.5);
     border-bottom:1px solid rgba(255,214,150,.18);padding-bottom:calc(var(--u)*.8)}
   #stats span:last-child{color:#ffcf87;font-weight:800}
+  #stats span:first-child{opacity:.85}
 </style>
 </head>
 <body>
@@ -215,7 +217,7 @@
   <div class="screen hide" id="end">
     <h2>الوردية خلصت</h2>
     <p class="big" id="endMoney">0</p>
-    <p>جنيه في الجيب</p>
+    <p>في الجيب</p>
     <div id="stats">
       <div><span>ركاب</span><span id="endPax">0</span></div>
       <div><span>مسافة</span><span id="endKm">0</span></div>
@@ -876,7 +878,7 @@ const TOPVIEW = location.search.indexOf('top=1') >= 0;
 const S = {
   run: false, paused: false, ended: false,
   z: 0, speed: 0, lat: 0, money: 0, pax: 0, km: 0, crash: 0, bestFare: 0, brief: 0,
-  t: 0, shift: 240, muted: false, stops: 0, missed: 0,
+  t: 0, wt: 0, shift: 240, muted: false, stops: 0, missed: 0,
   best: +(localStorage.getItem('corniche3d_best') || 0)
 };
 const MAXV = 19;          // m/s ~ 68 km/h
@@ -1211,6 +1213,7 @@ function hudUpdate() {
     nextStopEl.innerHTML = (now ? '<span class="sgo">قف</span>' : (ready ? '<span class="sgo">استعد</span>' : ''))
       + '<span class="sname">' + nst.name + '</span>'
       + '<span class="sdist">' + ar(Math.round(nd)) + ' م</span>'
+      + '<span class="sdot">•</span>'
       + '<span class="sfare">' + ar(nst.fare) + ' ج</span>';
     nextStopEl.classList.toggle('ready', ready);
   } else nextStopEl.textContent = '';
@@ -1223,7 +1226,7 @@ function startShift() {
   S.z = 0;
   { const zp = new URLSearchParams(location.search).get('z'); if (zp) S.z = Number(zp) || 0; }
   { const sp = new URLSearchParams(location.search).get('shift'); if (sp) S.shift = Number(sp) || S.shift; }
-  S.speed = 0; S.lat = 2.6; S.brief = 2.6; S.money = 0; S.pax = 0; S.km = 0; S.crash = 0; S.t = 0; S.bestFare = 0;
+  S.speed = 0; S.lat = 2.6; S.brief = 2.6; S.money = 0; S.pax = 0; S.km = 0; S.crash = 0; S.t = 0; S.wt = 0; S.bestFare = 0;
   STOPS.forEach(s => { s.done = false; s.cool = 0; s.called = false; s.armed = false; s.pp.visible = true; if (s.crowd) for (const cw of s.crowd) cw.visible = true; });
   $('start').classList.add('hide');
   $('end').classList.add('hide');
@@ -1244,7 +1247,7 @@ function endShift() {
   S.ended = true; S.run = false;
   toastT = 0; toastEl.style.opacity = '0';
   nextStopEl.classList.add('hide'); laneArrow.classList.add('hide'); hintEl.classList.add('hide');
-  $('endMoney').textContent = ar(Math.round(S.money));
+  $('endMoney').textContent = ar(Math.round(S.money)) + ' ج';
   $('endPax').textContent = ar(S.pax);
   $('endKm').textContent = ar(S.km.toFixed(1)) + ' كم';
   $('endCrash').textContent = ar(S.crash);
@@ -1305,15 +1308,18 @@ function tick(now) {
   if (!SIM) requestAnimationFrame(tick);
   let dt = (now - last) / 1000; last = now;
   if (!isFinite(dt)) dt = 0;
-  dt = Math.min(dt, .05);
+  dt = Math.min(dt, .25);
+  // the shift clock counts real seconds; the world takes a clamped step, so a slow
+  // device slows the van instead of stretching the shift past its four minutes
+  const rdt = dt, wdt = Math.min(dt, .05);
   const running = S.run && !S.paused && !S.ended;
   if (running && S.brief > 0) {
-    S.brief -= dt;
+    S.brief -= rdt;
   }
-  const sdt = (running && S.brief <= 0) ? dt : 0;
+  const sdt = (running && S.brief <= 0) ? wdt : 0;
 
   if (running) {
-    S.t += sdt;
+    S.t += rdt; S.wt += sdt;
     if (SIM) {
       let bd = 1e9;
       for (const st of STOPS) { if (st.done) continue; const d = ((st.z - S.z) + LEN) % LEN; if (d < bd) bd = d; }
@@ -1404,7 +1410,7 @@ function tick(now) {
   const camZ = S.z - 5.5;
   const x0 = cx(S.z), dx0 = cdx(S.z), ln0 = Math.hypot(1, dx0);
   const px = x0 + (-1 / ln0) * S.lat, pz = S.z + (dx0 / ln0) * S.lat;
-  const bob = Math.sin(S.t * 9) * 0.012 * (S.speed / MAXV) + Math.sin(S.t * 2.1) * 0.006 - bumpK * .16;
+  const bob = Math.sin(S.wt * 9) * 0.012 * (S.speed / MAXV) + Math.sin(S.wt * 2.1) * 0.006 - bumpK * .16;
   // with the cabin hidden the view drops to a bonnet cam, so the road still fills the frame
   const cabOff = document.body.classList.contains('nocab');
   const camY = (cabOff ? 1.85 : 2.5) + bob;
@@ -1436,10 +1442,10 @@ function tick(now) {
   glintTex.offset.y = (glintTex.offset.y + dt * .06) % 1;
   for (const f of folk) {
     // people walk the pavement instead of swaying in place
-    const span = 44, d = (S.t * f.userData.walk) % span;
+    const span = 44, d = (S.wt * f.userData.walk) % span;
     const zb = ((f.userData.z0 + (f.userData.dir > 0 ? d - span / 2 : span / 2 - d)) % LEN + LEN) % LEN;
     const wx = cx(zb), wdx = cdx(zb), wln = Math.hypot(1, wdx);
-    f.position.y = .26 + .95 + Math.abs(Math.sin(S.t * 3.1 + f.userData.ph)) * .055;
+    f.position.y = .26 + .95 + Math.abs(Math.sin(S.wt * 3.1 + f.userData.ph)) * .055;
     if (f.userData.dodge > 0) f.userData.dodge = Math.max(0, f.userData.dodge - dt);
     const dk = f.userData.dodge > 0
       ? Math.min(1, (1.1 - f.userData.dodge) / .28) * Math.min(1, f.userData.dodge / .28) : 0;
@@ -1544,6 +1550,11 @@ function boot() {
     return;
   }
   if (q.indexOf('auto') >= 0) setTimeout(startShift, 350);
+  // debug: ?end=1 jumps straight to the end screen so its layout can be looked at
+  if (q.indexOf('end=1') >= 0) setTimeout(() => {
+    startShift(); S.money = 0; S.pax = 0; S.km = 2.1; S.crash = 1; S.bestFare = 12; S.missed = 3; S.stops = 4;
+    endShift();
+  }, 500);
 }
 if (document.readyState === 'complete') boot();
 else window.addEventListener('load', boot);
