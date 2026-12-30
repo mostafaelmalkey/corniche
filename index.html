@@ -48,6 +48,10 @@
   #nextStop .sfare{font-size:calc(var(--u)*3.2);font-weight:700;color:#ffcf87;opacity:.9;margin-inline-start:calc(var(--u)*1.2)}
   #nextStop .sgo{font-size:calc(var(--u)*4.0);font-weight:800;color:#8fe08f;margin-inline-end:calc(var(--u)*1.2)}
   #topbar .chip.pax b{font-size:calc(var(--u)*5.2)}
+  #endRank span{display:block;white-space:nowrap}
+  #endRank .rk1{font-weight:800;color:#ffd79a}
+  #endRank .rk2{opacity:.92}
+  #endRank .rk3{opacity:.78;font-size:calc(var(--u)*3.3)}
   .qrow{display:flex;align-items:center;gap:calc(var(--u)*1.2)}
   .qlabel{font-size:calc(var(--u)*3.4);color:#ffe6bd;opacity:.85;font-weight:700}
   .ghost.on{background:linear-gradient(#ffcf7e,#e89a3a);color:#2a1602;border-color:transparent}
@@ -177,7 +181,7 @@
       <div class="row1"><div id="nextStop" class="hide"></div><button id="camBtn" title="شوف الطريق">👁</button></div>
       <div class="right">
         <div class="chip spd"><b id="spd">0</b><small>كم/س</small></div>
-        <div class="chip"><small>وقت</small><b id="clock">0:00</b></div>
+        <div class="chip"><small>فاضل</small><b id="clock">0:00</b></div>
         <div class="chip"><small>أجرة</small><b id="money">0</b></div>
         <div class="chip stp"><b id="stopsN">0</b><small>وقفة</small></div>
         <div class="chip pax"><small>ركاب</small><b id="pax">0</b></div>
@@ -214,10 +218,11 @@
       <div><span>ركاب</span><span id="endPax">0</span></div>
       <div><span>مسافة</span><span id="endKm">0</span></div>
       <div><span>خبطات</span><span id="endCrash">0</span></div>
+      <div><span>فاتك</span><span id="endMiss">0</span></div>
       <div><span>أحسن أجرة</span><span id="endBest">0</span></div>
     </div>
     <p id="endCmp" style="color:#ffe6bd;font-size:calc(var(--u)*4.2);font-weight:700;margin:0"></p>
-    <p id="endRank" style="color:#ffcf87;font-size:calc(var(--u)*3.8);margin:0"></p>
+    <div id="endRank" style="color:#ffcf87;font-size:calc(var(--u)*3.8);margin:0;display:flex;flex-direction:column;gap:calc(var(--u)*.5);line-height:1.3"></div>
     <p id="endWhy" style="color:#ffb066;font-size:calc(var(--u)*3.7);max-width:30ch"></p>
     <button class="cta" id="again">وردية تانية</button>
   </div>
@@ -240,6 +245,8 @@ const glc = document.getElementById('gl');
 const gcv = document.getElementById('gauge');
 const ctxFlash = document.getElementById('flash');
 const hintEl = document.getElementById('hint');
+const ARD = '٠١٢٣٤٥٦٧٨٩';
+const ar = v => String(v).replace(/[0-9]/g, d => ARD[+d]).replace(/\./g, '٫');
 const laneArrow = document.getElementById('laneArrow');
 const nextStopEl = document.getElementById('nextStop');
 let hintT = 0;
@@ -808,10 +815,10 @@ function signTexture(name, hex) {
   g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, 0, 512, 46);
   g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 10; g.strokeRect(10, 10, 492, 236);
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = 'bold 88px system-ui,sans-serif';
-  g.fillText(name, 256, 118);
-  g.font = 'bold 44px system-ui,sans-serif';
-  g.fillText('موقف', 256, 205);
+  g.font = 'bold 84px system-ui,sans-serif';
+  g.fillText(name, 256, 112);
+  g.font = 'bold 42px system-ui,sans-serif';
+  g.fillText('موقف', 256, 192);
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
   return t;
@@ -831,8 +838,9 @@ function signTexture(name, hex) {
     pp.scale.set(1.05, 2.0, 1);
     pp.position.set(x + (-1 / ln) * (off - 2.3), 1.28, z + (dx / ln) * (off - 2.3));
     // named sign on a post, each stop its own colour
-    const post = new T.Mesh(new T.CylinderGeometry(.12, .12, 5.6, 6), new T.MeshStandardMaterial({color: 0x2b2b2b, roughness: .8}));
-    post.position.set(x + (-1 / ln) * (off + 1.4), 2.8, z + (dx / ln) * (off + 1.4));
+    const post = new T.Mesh(new T.CylinderGeometry(.12, .12, 4.46, 6), new T.MeshStandardMaterial({color: 0x2b2b2b, roughness: .8}));
+    // the post stands behind the board and stops at its bottom edge, so it can never draw across the name
+    post.position.set(x + (-1 / ln) * (off + 1.52), 2.23, z + (dx / ln) * (off + 1.52));
     const face = new T.MeshBasicMaterial({map: signTexture(names[i % names.length], cols[i % cols.length])});
     const edge = new T.MeshStandardMaterial({color: 0x20242a, roughness: .8});
     const sign = new T.Mesh(new T.BoxGeometry(4.6, 2.3, .1), [edge, edge, edge, edge, face, face]);
@@ -866,7 +874,7 @@ const TOPVIEW = location.search.indexOf('top=1') >= 0;
 const S = {
   run: false, paused: false, ended: false,
   z: 0, speed: 0, lat: 0, money: 0, pax: 0, km: 0, crash: 0, bestFare: 0, brief: 0,
-  t: 0, shift: 240, muted: false, stops: 0,
+  t: 0, shift: 240, muted: false, stops: 0, missed: 0,
   best: +(localStorage.getItem('corniche3d_best') || 0)
 };
 const MAXV = 19;          // m/s ~ 68 km/h
@@ -910,7 +918,14 @@ function hornSound() { if (S.muted) return; blip(392, .26, 'square', .16); setTi
 function hornFlash() {
   const b = $('horn');
   b.classList.add('honk');
-  setTimeout(() => b.classList.remove('honk'), 220);
+  b.style.background = 'linear-gradient(#ffd08a,#e89a3a)';
+  b.style.color = '#2a1602';
+  b.style.boxShadow = '0 0 0 ' + 'calc(var(--u)*2.4)' + ' rgba(255,200,120,.55)';
+  clearTimeout(hornFlash._t);
+  hornFlash._t = setTimeout(() => {
+    b.classList.remove('honk');
+    b.style.background = ''; b.style.color = ''; b.style.boxShadow = '';
+  }, 260);
   for (const f of folk) {
     const d = ((f.position.z - S.z) + LEN) % LEN;
     if (d < 34) f.userData.dodge = 1.1;
@@ -934,7 +949,7 @@ function conductorCall() {
 /* ---------- gauge ---------- */
 const spdEl = document.getElementById('spd');
 function drawGauge(kmh) {
-  if (spdEl) spdEl.textContent = String(Math.round(kmh));
+  if (spdEl) spdEl.textContent = ar(Math.round(kmh));
   const w = gcv.width, h = gcv.height;
   gctx.clearRect(0, 0, w, h);
   const rad = h * .26;
@@ -1181,11 +1196,11 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- HUD ---------- */
 const elMoney = $('money'), elPax = $('pax'), elClock = $('clock'), elStops = $('stopsN');
 function hudUpdate() {
-  elMoney.textContent = Math.round(S.money);
-  elPax.textContent = S.pax;
-  if (elStops) elStops.textContent = S.stops || 0;
+  elMoney.textContent = ar(Math.round(S.money));
+  elPax.textContent = ar(S.pax);
+  if (elStops) elStops.textContent = ar(S.stops || 0);
   const left = Math.max(0, Math.ceil(S.shift - S.t));
-  elClock.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  elClock.textContent = ar(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'));
   let nst = null, nd = 1e9;
   for (const st of STOPS) { if (st.done) continue; const d = ((st.z - S.z) + LEN) % LEN; if (d < nd) { nd = d; nst = st; } }
   if (nst) {
@@ -1193,8 +1208,8 @@ function hudUpdate() {
     const now = nd < 16;
     nextStopEl.innerHTML = (now ? '<span class="sgo">قف</span>' : (ready ? '<span class="sgo">استعد</span>' : ''))
       + '<span class="sname">' + nst.name + '</span>'
-      + '<span class="sdist">' + Math.round(nd) + ' م</span>'
-      + '<span class="sfare">' + nst.fare + ' ج</span>';
+      + '<span class="sdist">' + ar(Math.round(nd)) + ' م</span>'
+      + '<span class="sfare">' + ar(nst.fare) + ' ج</span>';
     nextStopEl.classList.toggle('ready', ready);
   } else nextStopEl.textContent = '';
   drawGauge(S.speed * 3.6);
@@ -1205,6 +1220,7 @@ function startShift() {
   S.run = true; S.ended = false; S.paused = false;
   S.z = 0;
   { const zp = new URLSearchParams(location.search).get('z'); if (zp) S.z = Number(zp) || 0; }
+  { const sp = new URLSearchParams(location.search).get('shift'); if (sp) S.shift = Number(sp) || S.shift; }
   S.speed = 0; S.lat = 2.6; S.brief = 2.6; S.money = 0; S.pax = 0; S.km = 0; S.crash = 0; S.t = 0; S.bestFare = 0;
   STOPS.forEach(s => { s.done = false; s.cool = 0; s.called = false; s.armed = false; s.pp.visible = true; if (s.crowd) for (const cw of s.crowd) cw.visible = true; });
   $('start').classList.add('hide');
@@ -1219,25 +1235,25 @@ function startShift() {
   laneArrow.classList.remove('hide');
   hintEl.classList.remove('hide');
   nextStopEl.classList.remove('hide');
-  S.stops = 0;
+  S.stops = 0; S.missed = 0;
   last = performance.now();
 }
 function endShift() {
   S.ended = true; S.run = false;
   toastT = 0; toastEl.style.opacity = '0';
   nextStopEl.classList.add('hide'); laneArrow.classList.add('hide'); hintEl.classList.add('hide');
-  $('endMoney').textContent = Math.round(S.money);
-  $('endPax').textContent = S.pax;
-  $('endKm').textContent = S.km.toFixed(1) + ' كم';
-  $('endCrash').textContent = S.crash;
-  $('endBest').textContent = Math.round(S.bestFare);
+  $('endMoney').textContent = ar(Math.round(S.money));
+  $('endPax').textContent = ar(S.pax);
+  $('endKm').textContent = ar(S.km.toFixed(1)) + ' كم';
+  $('endCrash').textContent = ar(S.crash);
+  $('endBest').textContent = ar(Math.round(S.bestFare));
   let prev = -1;
   try { prev = +(localStorage.getItem('corniche3d_last') || -1); } catch (e) {}
   const cmpEl = $('endCmp');
   if (prev >= 0) {
     const d = Math.round(S.money) - prev;
-    cmpEl.textContent = d > 0 ? 'أحسن من الوردية اللي فاتت بـ ' + d + ' ج'
-      : (d < 0 ? 'أقل من الوردية اللي فاتت بـ ' + (-d) + ' ج' : 'زي الوردية اللي فاتت بالظبط');
+    cmpEl.textContent = d > 0 ? 'أحسن من الوردية اللي فاتت بـ ' + ar(d) + ' ج'
+      : (d < 0 ? 'أقل من الوردية اللي فاتت بـ ' + ar(-d) + ' ج' : 'زي الوردية اللي فاتت بالظبط');
     cmpEl.style.color = d > 0 ? '#a8e6a0' : (d < 0 ? '#ffb066' : '#ffe6bd');
   } else { cmpEl.textContent = ''; }
   try { localStorage.setItem('corniche3d_last', String(Math.round(S.money))); } catch (e) {}
@@ -1251,8 +1267,11 @@ function endShift() {
   const r0 = rankOf(totalBefore), r1 = rankOf(totalNow);
   let nextName = null, need = 0;
   for (const [min, name] of RANKS) { if (totalNow < min) { nextName = name; need = min - totalNow; break; } }
-  $('endRank').textContent = (r0 !== r1 ? 'رتبة جديدة: ' + r1 + '! • ' : 'رتبتك: ' + r1 + ' • ')
-    + 'المجموع ' + totalNow + ' ج' + (nextName ? ' • فاضل ' + need + ' ج وتبقى ' + nextName : '');
+  $('endRank').innerHTML =
+    '<span class="rk1">' + (r0 !== r1 ? 'رتبة جديدة: ' + r1 + ' !' : 'رتبتك: ' + r1) + '</span>'
+    + '<span class="rk2">المجموع ' + ar(totalNow) + ' ج</span>'
+    + (nextName ? '<span class="rk3">فاضل ' + ar(need) + ' ج وتبقى ' + nextName + '</span>' : '');
+  $('endMiss').textContent = ar(S.missed || 0);
   if (S.money > S.best) { S.best = S.money; localStorage.setItem('corniche3d_best', String(Math.round(S.best))); }
   $('endWhy').textContent = S.pax === 0
     ? 'ماحدش ركب. الوقفة عايزاك تنزل تحت ١٠ كم/س، وتكون في النص اليمين، وتقرّب من العلامة.'
@@ -1265,7 +1284,7 @@ try {
   if (b && +b > 0) {
     const line = document.createElement('p');
     line.style.color = '#ffcf87';
-    line.textContent = 'أحسن وردية: ' + b + ' جنيه';
+    line.textContent = 'أحسن وردية: ' + ar(b) + ' جنيه';
     $('start').insertBefore(line, $('go'));
   }
 } catch (e) {}
@@ -1347,7 +1366,7 @@ function tick(now) {
           const got = st.wait || 2, gain = st.fare * got;
           S.pax += got; S.money += gain;
           S.bestFare = Math.max(S.bestFare, gain);
-          toast(got + ' ركبوا في ' + st.name + ' +' + gain + ' ج', 3.0);
+          toast(ar(got) + ' ركبوا في ' + st.name + ' +' + ar(gain) + ' ج', 3.0);
           blip(880, .12, 'sine', .2); setTimeout(() => blip(1320, .16, 'sine', .16), 90);
           if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('corniche3d_best', String(Math.round(S.best))); } catch (e) {} }
         }
@@ -1356,6 +1375,7 @@ function tick(now) {
       if (!st.done && d > LEN - 46 && d < LEN - 26 && st.cool === 0) {
         st.cool = 6;
         const why = S.speed >= 3.6 ? 'كنت سريع' : (S.lat <= 0.4 ? 'لسه مش في النص اليمين' : 'محدش استنى');
+        S.missed = (S.missed || 0) + 1;
         toast('فاتك موقف ' + st.name + ' — ' + why, 2.4, true);
       }
     }
