@@ -386,7 +386,7 @@ winTex.wrapS = winTex.wrapT = T.RepeatWrapping;
 winTex.colorSpace = T.SRGBColorSpace;
 // real Alexandria facades photographed on the corniche, mapped onto simple boxes
 const FAC = ['facade1', 'facade2', 'facade3', 'facade4'];
-const BLD_N = 120, PER = BLD_N / FAC.length;
+const BLD_N = 200, PER = BLD_N / FAC.length;
 const bldMeshes = [];
 {
   const box = new T.BoxGeometry(1, 1, 1);
@@ -396,7 +396,7 @@ const bldMeshes = [];
   for (let f = 0; f < FAC.length; f++) {
     const t = tex[FAC[f]];
     t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.repeat.set(2.0, 2.6);   // storeys repeat up the box, the photo is never stretched over ten floors
+    t.repeat.set(1.15, 2.4);   // storeys repeat up the box, the photo is never stretched over ten floors
     const side = new T.MeshStandardMaterial({map: t, roughness: .82, metalness: .02, color: 0xffffff});
     const plain = new T.MeshStandardMaterial({color: 0xcbbfad, roughness: .92});
     const mats = [side, side, plain, plain, side, side];   // +x -x +y -y +z -z
@@ -406,8 +406,9 @@ const bldMeshes = [];
       const gi = f * PER + i;
       const z = (gi / BLD_N) * LEN + rnd() * 10;
       const x = cx(z), dx = cdx(z), ln = Math.hypot(1, dx);
-      const off = RW / 2 + 6.5 + rnd() * 9;
-      const h = 9 + rnd() * 24, w = 7 + rnd() * 8, d = 7 + rnd() * 9;
+      const h = 10 + rnd() * 26, w = 12 + rnd() * 6, d = 8 + rnd() * 10;
+      // fronts sit on one street line with a little jitter, depth runs back: a continuous wall, not a row of towers
+      const off = RW / 2 + 5.2 + rnd() * 2.0 + d / 2;
       p.set(x + (-1 / ln) * off, h / 2, z + (dx / ln) * off);
       q.setFromAxisAngle(up, Math.atan2(dx, 1));
       s.set(w, h, d);
