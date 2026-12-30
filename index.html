@@ -38,13 +38,14 @@
   #topbar{position:absolute;top:max(calc(var(--u)*1.6),env(safe-area-inset-top));
     left:calc(var(--u)*2);right:calc(var(--u)*2);
     display:flex;flex-direction:column;align-items:stretch;gap:calc(var(--u)*.9);flex-wrap:nowrap}
-  #topbar .right{display:flex;gap:calc(var(--u)*1.1);flex-wrap:nowrap;align-items:center;justify-content:space-between}
-  #topbar .right{justify-content:flex-end;gap:calc(var(--u)*.7);overflow:hidden}
-  #topbar .chip{padding:calc(var(--u)*.45) calc(var(--u)*.75);font-size:calc(var(--u)*2.4);gap:calc(var(--u)*.35);opacity:.92}
-  #topbar .chip b{font-size:calc(var(--u)*3.0)}
-  #topbar .chip small{font-size:calc(var(--u)*2.0)}
-  #nextStop .sname{font-size:calc(var(--u)*5.0);font-weight:800;color:#fff3dd}
-  #nextStop .sdist{font-size:calc(var(--u)*4.6);font-weight:800;color:#ffd79a;margin-inline-start:calc(var(--u)*1.4)}
+  #topbar .right{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(var(--u)*.8);width:100%}
+  #topbar .chip{flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.15);
+    padding:calc(var(--u)*.7) calc(var(--u)*.4);font-size:calc(var(--u)*3.0);opacity:1;min-width:0}
+  #topbar .chip b{font-size:calc(var(--u)*4.4);line-height:1.05}
+  #topbar .chip small{font-size:calc(var(--u)*2.9);opacity:.72}
+  #topbar .row1 .chip{flex-direction:row;font-size:calc(var(--u)*3.4);padding:calc(var(--u)*.5) calc(var(--u)*1.0);opacity:.92}
+  #nextStop .sname{font-size:calc(var(--u)*5.2);font-weight:800;color:#fff3dd}
+  #nextStop .sdist{font-size:calc(var(--u)*4.9);font-weight:800;color:#ffd79a;margin-inline-start:calc(var(--u)*1.4)}
   #nextStop .sfare{font-size:calc(var(--u)*3.2);font-weight:700;color:#ffcf87;opacity:.9;margin-inline-start:calc(var(--u)*1.2)}
   #nextStop .sgo{font-size:calc(var(--u)*4.0);font-weight:800;color:#8fe08f;margin-inline-end:calc(var(--u)*1.2)}
   #topbar .chip.pax b{font-size:calc(var(--u)*5.2)}
@@ -100,10 +101,11 @@
   #nextStop.ready{border-color:rgba(255,196,110,.95);background:rgba(120,64,14,.86);
     color:#fff2d8;box-shadow:0 0 calc(var(--u)*3) rgba(255,170,70,.45)}
   #toast{position:absolute;left:50%;transform:translateX(-50%);
-    top:26.5%;background:rgba(10,8,6,.88);color:#fff;
+    top:33%;background:rgba(10,8,6,.88);color:#fff;
     border:1px solid rgba(255,214,150,.3);border-radius:calc(var(--u)*2.2);
     padding:calc(var(--u)*1.2) calc(var(--u)*2.8);font-size:calc(var(--u)*3.5);
-    font-weight:700;white-space:nowrap;opacity:0;transition:opacity .18s;z-index:5}
+    font-weight:700;white-space:nowrap;opacity:0;transition:opacity .18s;z-index:7;
+    max-width:96vw;overflow:hidden;text-overflow:ellipsis}
   #toast.warn{background:rgba(158,22,14,.95);border-color:rgba(255,170,150,.9);
     box-shadow:0 0 calc(var(--u)*4) rgba(200,40,20,.55)}
 
@@ -180,10 +182,10 @@
     <div id="topbar">
       <div class="row1"><div id="nextStop" class="hide"></div><button id="camBtn" title="شوف الطريق">👁</button></div>
       <div class="right">
-        <div class="chip spd"><b id="spd">0</b><small>كم/س</small></div>
+        <div class="chip spd"><small>كم/س</small><b id="spd">0</b></div>
         <div class="chip"><small>فاضل</small><b id="clock">0:00</b></div>
         <div class="chip"><small>أجرة</small><b id="money">0</b></div>
-        <div class="chip stp"><b id="stopsN">0</b><small>وقفة</small></div>
+        <div class="chip stp"><small>وقفة</small><b id="stopsN">0</b></div>
         <div class="chip pax"><small>ركاب</small><b id="pax">0</b></div>
       </div>
     </div>
