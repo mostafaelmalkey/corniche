@@ -193,6 +193,7 @@ const renderer = new T.WebGLRenderer({canvas: glc, antialias: DPR < 1.5, powerPr
 renderer.setPixelRatio(DPR);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;   // refreshed every other frame: half the shadow cost, no visible lag
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
 
@@ -254,7 +255,7 @@ scene.add(sunSprite);
 const sun = new T.DirectionalLight(0xffd2a1, 2.35);
 sun.position.set(300, 108, 210);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(768, 768);
 sun.shadow.camera.left = -52; sun.shadow.camera.right = 52;
 sun.shadow.camera.top = 52; sun.shadow.camera.bottom = -52;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 620;
@@ -726,7 +727,7 @@ window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', () => setTimeout(layout, 250));
 
 /* ---------- controls ---------- */
-let steerDir = 0, braking = false;
+let steerDir = 0, braking = false, shadowTick = 0;
 function bindHold(el, on, off) {
   const down = e => {
     if (e.cancelable) e.preventDefault();
@@ -983,7 +984,7 @@ function tick(now) {
   else if (ctxFlash.style.opacity !== '0') ctxFlash.style.opacity = '0';
 
   hudUpdate();
-  if (!SIM) renderer.render(scene, camera);
+  if (!SIM) { if ((shadowTick = (shadowTick + 1) & 1) === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
 }
 
 /* ---------- boot ---------- */
