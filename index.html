@@ -411,6 +411,19 @@ paveTex.needsUpdate = true; paveTex.wrapS = paveTex.wrapT = T.RepeatWrapping;
 const paveMat = new T.MeshStandardMaterial({map: paveTex, color: 0xcfc7b4, roughness: .93});
 scene.add(band([[RW/2, .02], [RW/2+.35, .26], [RW/2+5.2, .26], [RW/2+5.6, .18]], paveMat, 14));
 
+// the buildings throw their shade on the pavement: a soft dark strip at the wall line
+{
+  const cv = document.createElement('canvas'); cv.width = 32; cv.height = 4;
+  const cx2 = cv.getContext('2d');
+  const gr = cx2.createLinearGradient(0, 0, 32, 0);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.55, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
+  cx2.fillStyle = gr; cx2.fillRect(0, 0, 32, 4);
+  const aoTex = new T.CanvasTexture(cv);
+  aoTex.wrapS = aoTex.wrapT = T.RepeatWrapping;
+  const aoMat = new T.MeshBasicMaterial({map: aoTex, transparent: true, depthWrite: false, opacity: .95});
+  scene.add(band([[RW/2+2.4, .265], [RW/2+5.7, .265]], aoMat, 14));
+}
+
 // stone sea wall on the left: face + capstone
 const wallMat = new T.MeshStandardMaterial({color: 0xcdbfa4, roughness: .9});
 const capMat = new T.MeshStandardMaterial({color: 0xe4d6ba, roughness: .8});
@@ -892,11 +905,19 @@ function drawGauge(kmh) {
     gctx.closePath();
   };
   const cxp = w * .5, cyp = h * .54, R = Math.min(w, h) * .40;
-  // dark instrument face, filling the painted dial so the two never stack
-  gctx.fillStyle = 'rgba(10,9,8,.90)';
-  box(0, 0, w, h, h * .18); gctx.fill();
-  gctx.strokeStyle = 'rgba(255,214,150,.26)'; gctx.lineWidth = Math.max(1, h * .02);
-  box(0, 0, w, h, h * .18); gctx.stroke();
+  if (document.body.classList.contains('nocab')) {
+    // no painted dial underneath: a soft glass disc reads better than a black card on the road
+    const disc = gctx.createRadialGradient(cxp, cyp, 2, cxp, cyp, R * 1.25);
+    disc.addColorStop(0, 'rgba(8,8,8,.80)'); disc.addColorStop(.72, 'rgba(8,8,8,.62)'); disc.addColorStop(1, 'rgba(8,8,8,0)');
+    gctx.fillStyle = disc;
+    gctx.beginPath(); gctx.arc(cxp, cyp, R * 1.25, 0, 6.284); gctx.fill();
+  } else {
+    // dark instrument face, filling the painted dial so the two never stack
+    gctx.fillStyle = 'rgba(10,9,8,.90)';
+    box(0, 0, w, h, h * .18); gctx.fill();
+    gctx.strokeStyle = 'rgba(255,214,150,.26)'; gctx.lineWidth = Math.max(1, h * .02);
+    box(0, 0, w, h, h * .18); gctx.stroke();
+  }
   // tick arc
   const a0 = Math.PI * .78, a1 = Math.PI * 2.22;
   for (let t = 0; t <= 16; t++) {
@@ -962,6 +983,7 @@ if (camBtn) camBtn.addEventListener('click', () => {
   const off = document.body.classList.toggle('nocab');
   camBtn.textContent = off ? 'رجّع الكابينة' : 'شوف الطريق';
   layout();
+  drawGauge(Math.abs(S.speed) * 3.6);
 });
 
 /* ---------- rear-view mirror: the road behind, drawn once ---------- */
