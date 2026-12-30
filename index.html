@@ -135,7 +135,7 @@ function sndMiss(){ beep(300,0.16,'sine',0.1,180); }
 //  ROAD ENGINE
 // ============================================================
 const segLen = 200;
-const roadW  = 2000;
+const roadW  = 1600;
 const camH   = 1050;
 const camDepth = 1/Math.tan((94/2)*Math.PI/180);
 const MAXSPEED = 12500;
@@ -296,15 +296,35 @@ function renderRoad(hProj){
     const h = y1-y2;
     const far = 1 - clamp(n/(drawDist*0.55),0,1);
 
-    // ground: stone sea wall on the left, pavement on the right
+    // ground: the sea and its stone parapet on the left, pavement on the right
     const lw = Math.max(0, Math.min(W, x1-w1));
     if(lw>0){
+      const wallW = Math.min(lw, Math.max(1.4, w1*0.22));
+      const seaW  = lw - wallW;
+      if(seaW > 0.4){
+        // water: deep and green close to the camera, pale and hazy at the horizon
+        const r = Math.round(lerp(168,18,far)), g2 = Math.round(lerp(190,62,far)), b = Math.round(lerp(196,80,far));
+        ctx.fillStyle = 'rgb('+r+','+g2+','+b+')';
+        ctx.fillRect(0, y2, seaW+1, h+1);
+        // ripples: thin darker lines across the water, denser near the camera
+        if(seaW > 3){
+          const rp = ((seg.index*53)%97)/97;
+          const ra = 0.10 + 0.20*(1-far);
+          ctx.fillStyle='rgba(12,52,64,'+ra.toFixed(3)+')';
+          ctx.fillRect(rp*seaW*0.7, y2+Math.max(0,h*0.45), Math.max(2,seaW*0.3), Math.max(1,h*0.22));
+        }
+      }
+      // stone parapet along the road edge
       ctx.fillStyle = 'rgb(' + Math.round(lerp(84,236,far)) + ',' + Math.round(lerp(76,196,far)) + ',' + Math.round(lerp(66,152,far)) + ')';
-      ctx.fillRect(0, y2, lw, h+1);
-      // lit top edge of the sea wall
-      if(h>1.2 && lw>4){
-        ctx.fillStyle='rgba(255,236,200,'+(0.28*(1-far*0.6))+')';
-        ctx.fillRect(Math.max(0,lw-Math.max(2,w1*0.06)), y2, Math.max(2,w1*0.06), h*0.5);
+      ctx.fillRect(seaW, y2, wallW+1, h+1);
+      if(h>1.0 && wallW>2){
+        // continuous lit capstone along the inner edge of the wall
+        const ci = Math.max(1, wallW*0.42);
+        poly([seaW+wallW-ci, y1, seaW+wallW, y1, seaW+wallW, y2, seaW+wallW-ci, y2],
+             'rgba(255,242,214,'+(0.30*(1-far*0.5)).toFixed(3)+')');
+        // soft shadow where the wall meets the water
+        ctx.fillStyle='rgba(20,14,10,'+(0.18*(1-far*0.8)).toFixed(3)+')';
+        ctx.fillRect(seaW, y2, Math.max(1,wallW*0.16), h+1);
       }
     }
     const rx = Math.max(0, Math.min(W, x1+w1));
@@ -318,7 +338,7 @@ function renderRoad(hProj){
       const sy = (seg.index*11) % 480;
       const tot = w1*2;
       const TW = IMG.asphalt.naturalWidth||512, TH = IMG.asphalt.naturalHeight||512;
-      const tiles = clamp(Math.round(tot/230), 1, 4);
+      const tiles = clamp(Math.round(tot/115), 2, 6);
       const tw = tot/tiles;
       const sh = clamp(Math.round(TW*h/tw), 8, Math.floor(TH*0.6));
       const syy = (seg.index*37) % Math.max(1, TH-sh);
@@ -413,6 +433,19 @@ function drawStops(){
       roundRect(bx-tw/2-5, byy-9, tw+10, 18, 9); ctx.fill();
       ctx.fillStyle='#ffd479'; ctx.fillText(ar(st.fare)+' ج', bx, byy+1);
     }
+  }
+}
+
+function drawBoards(){
+  for(const b of G.boards){
+    const k = clamp(b.t/0.95,0,1);
+    const e = 1-Math.pow(1-k,2.2);
+    const x = lerp(b.x0, W*0.50, e);
+    const y = lerp(b.y0, glassBottom+30, e);
+    const s = lerp(b.s0, b.s0*4.2, e);
+    ctx.globalAlpha = 1-k*k;
+    ctx.drawImage(b.img, x-s*0.5, y-s, s, s*b.ar);
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -520,6 +553,13 @@ function update(dt){
         const bonus = G.combo>1 ? (G.combo-1) : 0;
         if(bonus) G.money += bonus;
         pop('+'+ar(st.fare+bonus)+' ج');
+        const ss = segAt(st.z);
+        if(ss){
+          const im = IMG[st.who[0]===0?'pax1':'pax2'];
+          const ih0 = im.naturalHeight||350, iw0 = im.naturalWidth||170;
+          const hh = ss.seg.sw*0.28, ww = hh*(iw0/ih0);
+          G.boards.push({img:im, t:0, x0:ss.seg.sx+1.22*ss.seg.sw, y0:ss.seg.sy, s0:ww, ar:iw0/ih0});
+        }
         toast(st.people>1 ? 'طلعت اتنين — ' + st.line : st.line, '#ffe9b0');
         sndCoin();
         if(G.speed < 900) G.speed = 1400;
@@ -556,6 +596,8 @@ function update(dt){
     }
   }
 
+  for(const b of G.boards) b.t += dt;
+  G.boards = G.boards.filter(b=>b.t < 0.95);
   for(const p of G.pops){ p.t -= dt; p.y -= 42*dt; }
   G.pops = G.pops.filter(p=>p.t>0);
   for(const t of G.toasts){ t.t -= dt; }
@@ -816,6 +858,7 @@ function render(){
   drawBackdrop();
   renderRoad(horizonY*2);
   drawStops();
+  drawBoards();
   drawTraffic();
   drawGlass();
   ctx.restore();
