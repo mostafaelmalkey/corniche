@@ -1184,8 +1184,8 @@ document.addEventListener('keyup', e => {
 });
 
 /* pause + mute chips */
-const pauseChip = document.createElement('div');
-pauseChip.className = 'chip btnico'; pauseChip.textContent = '⏸'; pauseChip.style.pointerEvents = 'auto';
+const pauseChip = document.createElement('button');
+pauseChip.className = 'chip btnico'; pauseChip.type = 'button'; pauseChip.title = 'وقفة'; pauseChip.textContent = '⏸'; pauseChip.style.pointerEvents = 'auto';
 pauseChip.style.cursor = 'pointer';
 pauseChip.onclick = () => {
   if (!S.run || S.ended) return;
@@ -1197,8 +1197,8 @@ pauseChip.onclick = () => {
 };
 document.querySelector('#topbar .row1').appendChild(pauseChip);
 
-const muteChip = document.createElement('div');
-muteChip.className = 'chip btnico'; muteChip.textContent = '🔊'; muteChip.style.pointerEvents = 'auto';
+const muteChip = document.createElement('button');
+muteChip.className = 'chip btnico'; muteChip.type = 'button'; muteChip.title = 'الصوت'; muteChip.textContent = '🔊'; muteChip.style.pointerEvents = 'auto';
 muteChip.style.cursor = 'pointer';
 muteChip.onclick = () => { S.muted = !S.muted; muteChip.textContent = S.muted ? '🔇' : '🔊'; muteChip.classList.toggle('on', S.muted); if (engGain) engGain.gain.value = 0; };
 document.querySelector('#topbar .row1').appendChild(muteChip);
