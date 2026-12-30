@@ -33,12 +33,17 @@
     background:rgba(10,8,6,.9);border:1px solid rgba(255,214,150,.45);border-radius:calc(var(--u)*2.4);
     padding:calc(var(--u)*1.8) calc(var(--u)*3.0);color:#ffe6bd;font-size:calc(var(--u)*4.2);
     font-weight:700;white-space:normal;max-width:92%;line-height:1.4;z-index:5;text-align:center}
-  #laneArrow{position:absolute;left:60%;top:30%;transform:translateX(-50%);z-index:5;
-    font-size:calc(var(--u)*17);line-height:1;color:#ffd08a;pointer-events:none;
-    text-shadow:0 0 calc(var(--u)*3) rgba(0,0,0,.75),0 0 calc(var(--u)*6) rgba(255,180,90,.6);
+  #laneArrow{position:absolute;left:60%;top:27%;transform:translateX(-50%);z-index:5;
+    display:flex;flex-direction:column;align-items:center;pointer-events:none;
+    filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*1.2) rgba(0,0,0,.8));
     animation:lanePulse 1.1s ease-in-out infinite}
-  @keyframes lanePulse{0%,100%{opacity:.55;transform:translateX(-50%) translateY(0)}
-    50%{opacity:1;transform:translateX(-50%) translateY(calc(var(--u)*2))}}
+  #laneArrow .shaft{display:block;width:calc(var(--u)*1.8);height:calc(var(--u)*5.6);
+    background:#ffd08a;border-radius:calc(var(--u)*.9)}
+  #laneArrow .head{display:block;width:0;height:0;
+    border-left:calc(var(--u)*3.6) solid transparent;border-right:calc(var(--u)*3.6) solid transparent;
+    border-top:calc(var(--u)*4.4) solid #ffd08a}
+  @keyframes lanePulse{0%,100%{opacity:.5;transform:translateX(-50%) translateY(0)}
+    50%{opacity:1;transform:translateX(-50%) translateY(calc(var(--u)*2.2))}}
   #nextStop{position:absolute;left:50%;transform:translateX(-50%);top:19.5%;z-index:5;
     background:rgba(10,8,6,.72);border:1px solid rgba(255,214,150,.34);border-radius:calc(var(--u)*2);
     padding:calc(var(--u)*.9) calc(var(--u)*2.4);color:#ffe6bd;font-size:calc(var(--u)*3.4);
@@ -109,7 +114,7 @@
   <img id="cockpit" alt="">
   <div id="flash"></div>
   <div id="hint" class="hide"></div>
-  <div id="laneArrow" class="hide">⬇</div>
+  <div id="laneArrow" class="hide"><i class="shaft"></i><i class="head"></i></div>
   <div id="nextStop" class="hide"></div>
   <div id="hud">
     <div id="topbar">
@@ -634,7 +639,7 @@ const ACC = 1.9, BRK = 9.5, STEER = 4.4, CRUISE = 12.5;   // cruise ~45 km/h, no
 const toastEl = $('toast');
 let toastT = 0, shake = 0, flash = 0, flashCol = '255,60,40';
 function toast(msg, secs, warn) {
-  toastEl.textContent = (warn ? '⚠ ' : '') + msg;
+  toastEl.textContent = (warn ? '! ' : '') + msg;
   toastEl.classList.toggle('warn', !!warn);
   toastEl.style.opacity = '1';
   toastT = secs || 1.8;
