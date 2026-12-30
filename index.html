@@ -157,6 +157,7 @@
       <div><span>أحسن أجرة</span><span id="endBest">0</span></div>
     </div>
     <p id="endCmp" style="color:#ffe6bd;font-size:calc(var(--u)*4.2);font-weight:700;margin:0"></p>
+    <p id="endRank" style="color:#ffcf87;font-size:calc(var(--u)*3.8);margin:0"></p>
     <p id="endWhy" style="color:#ffb066;font-size:calc(var(--u)*3.7);max-width:30ch"></p>
     <button class="cta" id="again">وردية تانية</button>
   </div>
@@ -835,6 +836,15 @@ function endShift() {
     cmpEl.style.color = d > 0 ? '#a8e6a0' : (d < 0 ? '#ffb066' : '#ffe6bd');
   } else { cmpEl.textContent = ''; }
   try { localStorage.setItem('corniche3d_last', String(Math.round(S.money))); } catch (e) {}
+  // rank: the total the player has ever collected, so there is a reason to come back
+  const RANKS = [[0, 'لسه بتتعلم'], [150, 'عسكري'], [400, 'ميكروباصجي'], [900, 'كابتن'], [2000, 'أسطورة الكورنيش']];
+  const rankOf = n => { let r = RANKS[0][1]; for (const [min, name] of RANKS) if (n >= min) r = name; return r; };
+  let totalBefore = 0;
+  try { totalBefore = +(localStorage.getItem('corniche3d_total') || 0); } catch (e) {}
+  const totalNow = totalBefore + Math.round(S.money);
+  try { localStorage.setItem('corniche3d_total', String(totalNow)); } catch (e) {}
+  const r0 = rankOf(totalBefore), r1 = rankOf(totalNow);
+  $('endRank').textContent = (r0 !== r1 ? 'رتبة جديدة: ' + r1 + '! • ' : 'رتبتك: ' + r1 + ' • ') + 'المجموع ' + totalNow + ' ج';
   if (S.money > S.best) { S.best = S.money; localStorage.setItem('corniche3d_best', String(Math.round(S.best))); }
   $('endWhy').textContent = S.pax === 0
     ? 'ماحدش ركب. الوقفة عايزاك تنزل تحت ١٠ كم/س، وتكون في النص اليمين، وتقرّب من العلامة.'
