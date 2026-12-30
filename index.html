@@ -22,9 +22,12 @@
     -webkit-mask-image:radial-gradient(ellipse 72% 86% at 50% 50%,#000 84%,transparent 100%);
             mask-image:radial-gradient(ellipse 72% 86% at 50% 50%,#000 84%,transparent 100%)}
   #mir:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.10),transparent 45%,rgba(0,0,0,.28))}
-  #camBtn{padding:calc(var(--u)*.55) calc(var(--u)*1.0);border-radius:999px;font-size:calc(var(--u)*3.1);
-    background:rgba(14,20,24,.55);color:#ffe2b8;border:1px solid rgba(255,214,150,.28);
-    font-family:inherit;font-weight:700;flex:0 0 auto}
+  #camBtn, #topbar .btnico{padding:calc(var(--u)*.55) calc(var(--u)*1.0);border-radius:999px;font-size:calc(var(--u)*3.1);
+    background:rgba(14,20,24,.72);color:#ffe2b8;border:1px solid rgba(255,214,150,.45);
+    font-family:inherit;font-weight:700;flex:0 0 auto;line-height:1.2;
+    box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.0) rgba(0,0,0,.5), inset 0 calc(var(--u)*.15) 0 rgba(255,255,255,.10)}
+  #topbar .btnico:active{background:rgba(255,207,126,.85);color:#2a1602}
+  #topbar .btnico.on{background:linear-gradient(#ffcf7e,#e89a3a);color:#2a1602;border-color:transparent}
   #hud{position:absolute;inset:0;z-index:4;pointer-events:none}
 
   .chip{background:rgba(10,8,6,.80);border:1px solid rgba(255,214,150,.22);
@@ -1182,15 +1185,22 @@ document.addEventListener('keyup', e => {
 
 /* pause + mute chips */
 const pauseChip = document.createElement('div');
-pauseChip.className = 'chip'; pauseChip.textContent = '⏸'; pauseChip.style.pointerEvents = 'auto';
+pauseChip.className = 'chip btnico'; pauseChip.textContent = '⏸'; pauseChip.style.pointerEvents = 'auto';
 pauseChip.style.cursor = 'pointer';
-pauseChip.onclick = () => { if (S.run && !S.ended) { S.paused = !S.paused; pauseChip.textContent = S.paused ? '▶' : '⏸'; } };
+pauseChip.onclick = () => {
+  if (!S.run || S.ended) return;
+  S.paused = !S.paused;
+  pauseChip.textContent = S.paused ? '▶' : '⏸';
+  pauseChip.classList.toggle('on', S.paused);
+  // resuming must not apply the whole pause as one step of world time
+  if (!S.paused) last = performance.now();
+};
 document.querySelector('#topbar .row1').appendChild(pauseChip);
 
 const muteChip = document.createElement('div');
-muteChip.className = 'chip'; muteChip.textContent = '🔊'; muteChip.style.pointerEvents = 'auto';
+muteChip.className = 'chip btnico'; muteChip.textContent = '🔊'; muteChip.style.pointerEvents = 'auto';
 muteChip.style.cursor = 'pointer';
-muteChip.onclick = () => { S.muted = !S.muted; muteChip.textContent = S.muted ? '🔇' : '🔊'; if (engGain) engGain.gain.value = 0; };
+muteChip.onclick = () => { S.muted = !S.muted; muteChip.textContent = S.muted ? '🔇' : '🔊'; muteChip.classList.toggle('on', S.muted); if (engGain) engGain.gain.value = 0; };
 document.querySelector('#topbar .row1').appendChild(muteChip);
 
 document.addEventListener('visibilitychange', () => {
@@ -1230,7 +1240,7 @@ function startShift() {
   STOPS.forEach(s => { s.done = false; s.cool = 0; s.called = false; s.armed = false; s.pp.visible = true; if (s.crowd) for (const cw of s.crowd) cw.visible = true; });
   $('start').classList.add('hide');
   $('end').classList.add('hide');
-  pauseChip.textContent = '⏸';
+  pauseChip.textContent = '⏸'; pauseChip.classList.remove('on');
   audioInit();
   if (AC && AC.state === 'suspended') AC.resume();
   toastT = 0; toastEl.style.opacity = '0'; toastEl.textContent = ''; toastEl.classList.remove('warn');
@@ -1313,6 +1323,7 @@ function tick(now) {
   // device slows the van instead of stretching the shift past its four minutes
   const rdt = dt;
   const running = S.run && !S.paused && !S.ended;
+  if (S.paused) last = now;
   if (running && S.brief > 0) {
     S.brief -= rdt;
   }
