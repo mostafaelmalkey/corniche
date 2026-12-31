@@ -49,7 +49,7 @@
   #topbar .row1 .chip{flex-direction:row;font-size:calc(var(--u)*3.4);padding:calc(var(--u)*.5) calc(var(--u)*1.0);opacity:.92}
   #nextStop .sname{font-size:calc(var(--u)*5.2);font-weight:800;color:#fff3dd}
   #nextStop .sdist{font-size:calc(var(--u)*4.9);font-weight:800;color:#ffd79a;margin-inline-start:calc(var(--u)*1.4)}
-  #nextStop .sdot{font-size:calc(var(--u)*3.2);color:#ffd79a;opacity:.45;margin-inline-start:calc(var(--u)*1.2)}
+  #nextStop .sdot{font-size:calc(var(--u)*3.4);color:#ffd79a;opacity:.8;margin-inline-start:calc(var(--u)*1.2);margin-inline-end:calc(var(--u)*.4)}
   #nextStop .sfare{font-size:calc(var(--u)*3.2);font-weight:700;color:#ffcf87;opacity:.9;margin-inline-start:calc(var(--u)*1.2)}
   #nextStop .sgo{font-size:calc(var(--u)*4.0);font-weight:800;color:#8fe08f;margin-inline-end:calc(var(--u)*1.2)}
   #topbar .chip.pax b{font-size:calc(var(--u)*5.2)}
@@ -1315,7 +1315,7 @@ function hudUpdate() {
     nextStopEl.innerHTML = (now ? '<span class="sgo">قف</span>' : (ready ? '<span class="sgo">استعد</span>' : ''))
       + '<span class="sname">' + nst.name + '</span>'
       + '<span class="sdist">' + ar(Math.round(nd)) + ' م</span>'
-      + '<span class="sdot">•</span>'
+      + '<span class="sdot">،</span>'
       + '<span class="sfare">' + ar(nst.fare) + ' ج</span>';
     nextStopEl.classList.toggle('ready', ready);
   } else nextStopEl.textContent = '';
